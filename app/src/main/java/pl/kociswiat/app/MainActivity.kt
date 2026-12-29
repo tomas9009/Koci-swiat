@@ -293,7 +293,7 @@ fun KociSwiat(db: CatDatabase) {
             verticalArrangement = Arrangement.spacedBy(13.dp)) {
             if (tab == "Start") {
                 item {
-                    val heroId = appContext.resources.getIdentifier("breed_maine_coon", "drawable", appContext.packageName)
+                    val heroId = appContext.resources.getIdentifier("breed_ragdoll", "drawable", appContext.packageName)
                     BoxWithConstraints(Modifier.fillMaxWidth().heightIn(min = 560.dp, max = 760.dp)) {
                         val heroHeight = maxHeight * 0.43f
                         Box(Modifier.fillMaxWidth().height(heroHeight).clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))) {
@@ -329,12 +329,7 @@ fun KociSwiat(db: CatDatabase) {
                                     HomeTile("Rasy kotów", "🐾", Modifier.weight(1f).height(82.dp)) { tab = "Rasy" }
                                 }
                             }
-                            Box(Modifier.fillMaxWidth().height(112.dp).clip(RoundedCornerShape(18.dp))
-                                .background(Color(0xFF160E09)), contentAlignment = Alignment.BottomEnd) {
-                                Text("🐈", modifier = Modifier.padding(end = 34.dp, bottom = 8.dp), fontSize = 74.sp)
-                                Text("KOCI ŚWIAT", modifier = Modifier.align(Alignment.BottomStart).padding(14.dp),
-                                    color = Orange, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelLarge)
-                            }
+
                         }
                     }
                 }

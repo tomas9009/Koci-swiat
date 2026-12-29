@@ -408,7 +408,7 @@ fun KociSwiat(db: CatDatabase) {
                         OutlinedTextField(value = breedSearch, onValueChange = { breedSearch = it },
                             modifier = Modifier.fillMaxWidth(), label = { Text("Szukaj rasy") }, singleLine = true)
                     }
-                    items(breedList.filter { it.name.contains(breedSearch, ignoreCase = true) }.chunked(2)) { pair ->
+                    items(breedList.filter { it.name.contains(breedSearch, ignoreCase = true) && appContext.resources.getIdentifier(it.imageName, "drawable", appContext.packageName) != 0 }.chunked(2)) { pair ->
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             pair.forEach { breed ->
                                 Card(onClick = { expandedBreed = if (expandedBreed == breed.name) null else breed.name },

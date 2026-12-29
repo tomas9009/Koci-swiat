@@ -12,7 +12,45 @@ BREEDS={
 "breed_norwegian":"Category:Studio portrait photographs of Norwegian Forest Cats",
 "breed_sphynx":"Category:Studio portrait photographs of Sphynx cats",
 "breed_bengal":"Category:Studio portrait photographs of Bengal cats",
-"breed_abyssinian":"Category:Studio portrait photographs of Abyssinian cats"}
+"breed_abyssinian":"Category:Studio portrait photographs of Abyssinian cats",
+"breed_european_longhair":"Category:European longhair cats",
+"breed_british_longhair":"Category:British Longhair cats",
+"breed_scottish_fold":"Category:Scottish Fold cats",
+"breed_scottish_straight":"Category:Scottish Straight cats",
+"breed_russian_blue":"Category:Russian Blue cats",
+"breed_siberian":"Category:Siberian cats",
+"breed_birman":"Category:Birman cats",
+"breed_burmese":"Category:Burmese cats",
+"breed_oriental":"Category:Oriental Shorthair cats",
+"breed_balinese":"Category:Balinese cats",
+"breed_somali":"Category:Somali cats",
+"breed_korat":"Category:Korat cats",
+"breed_singapura":"Category:Singapura cats",
+"breed_devon_rex":"Category:Devon Rex cats",
+"breed_cornish_rex":"Category:Cornish Rex cats",
+"breed_american_shorthair":"Category:American Shorthair cats",
+"breed_american_wirehair":"Category:American Wirehair cats",
+"breed_egyptian_mau":"Category:Egyptian Mau cats",
+"breed_ocicat":"Category:Ocicat cats",
+"breed_savannah":"Category:Savannah cats",
+"breed_chausie":"Category:Chausie cats",
+"breed_manx":"Category:Manx cats",
+"breed_japanese_bobtail":"Category:Japanese Bobtail cats",
+"breed_american_bobtail":"Category:American Bobtail cats",
+"breed_turkish_van":"Category:Turkish Van cats",
+"breed_turkish_angora":"Category:Turkish Angora cats",
+"breed_chartreux":"Category:Chartreux cats",
+"breed_havana_brown":"Category:Havana Brown cats",
+"breed_tonkinese":"Category:Tonkinese cats",
+"breed_snowshoe":"Category:Snowshoe cats",
+"breed_laperm":"Category:LaPerm cats",
+"breed_selkirk_rex":"Category:Selkirk Rex cats",
+"breed_peterbald":"Category:Peterbald cats",
+"breed_donskoy":"Category:Donskoy cats",
+"breed_lykoi":"Category:Lykoi cats",
+"breed_neva_masquerade":"Category:Neva Masquerade cats",
+"breed_bambino":"Category:Bambino cats",
+"breed_toyger":"Category:Toyger cats"}
 def api(p):
  p.update(format="json")
  req=urllib.request.Request(API+"?"+urllib.parse.urlencode(p),headers={"User-Agent":"KociSwiatAndroid/1.0"})
@@ -24,10 +62,16 @@ for name,cat in BREEDS.items():
  choices=[]
  for p in data.get("query",{}).get("pages",{}).values():
   ii=(p.get("imageinfo") or [{}])[0]; title=p.get("title","")
-  if ii.get("thumburl") and re.search(r"\.(jpg|jpeg|png)$",title,re.I) and ii.get("width",0)>=900 and ii.get("height",0)>=700:
+  if ii.get("thumburl") and re.search(r"\\.(jpg|jpeg|png)$",title,re.I) and ii.get("width",0)>=700 and ii.get("height",0)>=500:
    choices.append((ii.get("width",0)*ii.get("height",0),title,ii))
- if not choices: raise RuntimeError("Brak odpowiedniego zdjęcia: "+cat)
- _,title,ii=max(choices,key=lambda x:x[0])
+ if not choices:
+  query=cat.replace("Category:Studio portrait photographs of ","").replace("Category:","").replace(" cats"," cat")
+  data=api({"action":"query","generator":"search","gsrsearch":query+" cat breed","gsrnamespace":"6","gsrlimit":"30","prop":"imageinfo","iiprop":"url|size|extmetadata","iiurlwidth":"1400"})
+  for p in data.get("query",{}).get("pages",{}).values():
+   ii=(p.get("imageinfo") or [{}])[0]; title=p.get("title","")
+   if ii.get("thumburl") and re.search(r"\\.(jpg|jpeg|png)$",title,re.I) and ii.get("width",0)>=700 and ii.get("height",0)>=500:
+    choices.append((ii.get("width",0)*ii.get("height",0),title,ii))
+ if not choices: raise RuntimeError("Brak odpowiedniego zdjęcia: "+cat) _,title,ii=max(choices,key=lambda x:x[0])
  req=urllib.request.Request(ii["thumburl"],headers={"User-Agent":"KociSwiatAndroid/1.0"})
  with urllib.request.urlopen(req,timeout=60) as r: raw=r.read()
  if len(raw)<30000: raise RuntimeError("Zdjęcie za małe: "+title)

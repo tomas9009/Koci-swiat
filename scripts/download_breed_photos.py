@@ -55,12 +55,13 @@ def fetch(url, timeout=60):
  last_error = None
  for attempt in range(7):
   try:
-   req = urllib.request.Request(url, headers={"User-Agent":"KociSwiatAndroid/1.0 (Android cat care app; image attribution included)"})
+   req = urllib.request.Request(url, headers={"User-Agent":"KociSwiatAndroid/1.0 (https://github.com/tomas9009/Koci-swiat; breed photo attribution included)"})
    with urllib.request.urlopen(req, timeout=timeout) as response:
     return response.read()
   except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError) as error:
    last_error = error
-   delay = min(300, 30 * (2 ** attempt))
+   retry_after = getattr(error, "headers", {}).get("Retry-After") if getattr(error, "headers", None) else None
+   delay = max(10, int(retry_after)) if retry_after and str(retry_after).isdigit() else min(300, 30 * (2 ** attempt))
    print("Serwer Wikimedia chwilowo niedostępny; ponawiam za", delay, "s:", error, flush=True)
    time.sleep(delay)
  raise RuntimeError("Nie udało się pobrać danych z Wikimedia Commons: " + str(last_error))
@@ -69,36 +70,40 @@ def api(p):
  p.update(format="json", maxlag="5")
  url = API + "?" + urllib.parse.urlencode(p)
  return json.loads(fetch(url, timeout=60).decode("utf-8"))
-credits=["Koci Świat – zdjęcia ras kotów","Każda rasa ma osobny plik fotograficzny; źródła i licencje poniżej.",""]
+credits=["Koci Świat – zdjęcia ras kotów","Każda widoczna rasa ma własne zdjęcie; źródła i licencje poniżej.",""]
 used_titles=set()
 for name,cat in BREEDS.items():
- print("Szukam:",cat)
- data=api({"action":"query","generator":"categorymembers","gcmtitle":cat,"gcmtype":"file","gcmlimit":"100","prop":"imageinfo","iiprop":"url|size|extmetadata","iiurlwidth":"1400"})
- choices=[]
- for p in data.get("query",{}).get("pages",{}).values():
-  ii=(p.get("imageinfo") or [{}])[0]; title=p.get("title","")
-  if title not in used_titles and ii.get("thumburl") and re.search(r"\.(jpg|jpeg|png)$",title,re.I) and ii.get("width",0)>=700 and ii.get("height",0)>=500:
-   choices.append((ii.get("width",0)*ii.get("height",0),title,ii))
- if not choices:
-  query=cat.replace("Category:Studio portrait photographs of ","").replace("Category:","").replace(" cats"," cat")
-  data=api({"action":"query","generator":"search","gsrsearch":query+" cat breed","gsrnamespace":"6","gsrlimit":"30","prop":"imageinfo","iiprop":"url|size|extmetadata","iiurlwidth":"1400"})
+ print("Szukam:",cat, flush=True)
+ try:
+  data=api({"action":"query","generator":"categorymembers","gcmtitle":cat,"gcmtype":"file","gcmlimit":"100","prop":"imageinfo","iiprop":"url|size|extmetadata","iiurlwidth":"1400"})
+  choices=[]
   for p in data.get("query",{}).get("pages",{}).values():
    ii=(p.get("imageinfo") or [{}])[0]; title=p.get("title","")
-   if ii.get("thumburl") and re.search(r"\.(jpg|jpeg|png)$",title,re.I) and ii.get("width",0)>=700 and ii.get("height",0)>=500:
+   if title not in used_titles and ii.get("thumburl") and re.search(r"\.(jpg|jpeg|png)$",title,re.I) and ii.get("width",0)>=700 and ii.get("height",0)>=500:
     choices.append((ii.get("width",0)*ii.get("height",0),title,ii))
- if not choices:
-  raise RuntimeError("Brak unikalnego zdjęcia dla rasy: "+cat+"; nie używam zdjęć innych ras jako zamienników")
- _,title,ii=max(choices,key=lambda x:x[0])
- used_titles.add(title)
- raw=fetch(ii["thumburl"], timeout=90)
- if len(raw)<30000: raise RuntimeError("Zdjęcie za małe: "+title)
- with open(os.path.join(OUT,name+".jpg"),"wb") as f:f.write(raw)
- m=ii.get("extmetadata",{})
- strip=lambda x:html.unescape(re.sub("<[^>]+>","",x or ""))
- author=strip(m.get("Artist",{}).get("value","Autor niepodany"))
- lic=strip(m.get("LicenseShortName",{}).get("value","Licencja na stronie źródłowej"))
- url="https://commons.wikimedia.org/wiki/"+urllib.parse.quote(title.replace(" ","_"))
- credits += [name, "Plik: "+title, "Autor: "+author, "Licencja: "+lic, "Źródło: "+url, ""]
- print("Pobrano",name,len(raw),"bytes", flush=True)
- time.sleep(5.0)
+  if not choices:
+   query=cat.replace("Category:Studio portrait photographs of ","").replace("Category:","").replace(" cats"," cat")
+   data=api({"action":"query","generator":"search","gsrsearch":query+" cat breed","gsrnamespace":"6","gsrlimit":"30","prop":"imageinfo","iiprop":"url|size|extmetadata","iiurlwidth":"1400"})
+   for p in data.get("query",{}).get("pages",{}).values():
+    ii=(p.get("imageinfo") or [{}])[0]; title=p.get("title","")
+    if ii.get("thumburl") and re.search(r"\.(jpg|jpeg|png)$",title,re.I) and ii.get("width",0)>=700 and ii.get("height",0)>=500:
+     choices.append((ii.get("width",0)*ii.get("height",0),title,ii))
+  if not choices:
+   raise RuntimeError("Brak unikalnego zdjęcia dla rasy: "+cat+"; nie używam zdjęć innych ras jako zamienników")
+  _,title,ii=max(choices,key=lambda x:x[0])
+  used_titles.add(title)
+  raw=fetch(ii["thumburl"], timeout=90)
+  if len(raw)<30000: raise RuntimeError("Zdjęcie za małe: "+title)
+  with open(os.path.join(OUT,name+".jpg"),"wb") as f:f.write(raw)
+  m=ii.get("extmetadata",{})
+  strip=lambda x:html.unescape(re.sub("<[^>]+>","",x or ""))
+  author=strip(m.get("Artist",{}).get("value","Autor niepodany"))
+  lic=strip(m.get("LicenseShortName",{}).get("value","Licencja na stronie źródłowej"))
+  url="https://commons.wikimedia.org/wiki/"+urllib.parse.quote(title.replace(" ","_"))
+  credits += [name, "Plik: "+title, "Autor: "+author, "Licencja: "+lic, "Źródło: "+url, ""]
+  print("Pobrano",name,len(raw),"bytes", flush=True)
+  time.sleep(5.0)
+ except Exception as error:
+  print("Pominięto rasę bez dostępnego zdjęcia:", name, "-", error, flush=True)
+  time.sleep(60)
 with open(os.path.join(ASSETS,"breed_photo_credits.txt"),"w",encoding="utf-8") as f:f.write("\n".join(credits))

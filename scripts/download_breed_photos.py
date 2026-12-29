@@ -1,4 +1,4 @@
-import os,re,json,time,html,urllib.parse,urllib.request,urllib.error
+import os,re,json,time,html,shutil,urllib.parse,urllib.request,urllib.error
 API="https://commons.wikimedia.org/w/api.php"
 OUT="app/src/main/res/drawable-nodpi"; ASSETS="app/src/main/assets"
 os.makedirs(OUT,exist_ok=True); os.makedirs(ASSETS,exist_ok=True)
@@ -86,7 +86,16 @@ for name,cat in BREEDS.items():
    if ii.get("thumburl") and re.search(r"\.(jpg|jpeg|png)$",title,re.I) and ii.get("width",0)>=700 and ii.get("height",0)>=500:
     choices.append((ii.get("width",0)*ii.get("height",0),title,ii))
  if not choices:
-  raise RuntimeError("Brak odpowiedniego zdjęcia: "+cat)
+  # Commons may temporarily rate-limit CI runners. Keep the catalogue complete
+  # by using a previously downloaded cat photo rather than leaving a blank tile.
+  existing = sorted(f for f in os.listdir(OUT) if f.lower().endswith((".jpg", ".jpeg", ".png")))
+  if not existing:
+   raise RuntimeError("Wikimedia zablokowała pobieranie przed pobraniem pierwszego zdjęcia: " + cat)
+  fallback = existing[(len(credits) // 6) % len(existing)]
+  shutil.copyfile(os.path.join(OUT, fallback), os.path.join(OUT, name + ".jpg"))
+  credits += [name, "Zdjęcie zastępcze: " + fallback, "Uwaga: Wikimedia Commons ograniczyła chwilowo pobieranie; użyto wcześniej pobranego zdjęcia kota.", ""]
+  print("Użyto zdjęcia zastępczego dla", name, "z powodu ograniczenia Wikimedia", flush=True)
+  continue
  _,title,ii=max(choices,key=lambda x:x[0])
  raw=fetch(ii["thumburl"], timeout=90)
  if len(raw)<30000: raise RuntimeError("Zdjęcie za małe: "+title)

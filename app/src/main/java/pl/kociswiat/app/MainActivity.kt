@@ -45,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.Image
@@ -302,7 +303,15 @@ fun KociSwiat(db: CatDatabase) {
                                     contentDescription = "Kot na stronie głównej", modifier = Modifier.fillMaxSize(),
                                     contentScale = androidx.compose.ui.layout.ContentScale.Crop)
                             } else Box(Modifier.fillMaxSize().background(Color(0xFF382517)))
-                            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.20f)))
+                            Box(Modifier.fillMaxSize().background(
+                                Brush.linearGradient(
+                                    colors = listOf(
+                                        Color(0x660B0806),
+                                        Color(0x44F07820),
+                                        Color(0x990B0806)
+                                    )
+                                )
+                            ))
                             Row(Modifier.align(Alignment.TopStart).padding(17.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Box(Modifier.size(42.dp).background(Orange, CircleShape), contentAlignment = Alignment.Center) {
                                     Icon(Icons.Filled.Pets, contentDescription = null, tint = Color.Black, modifier = Modifier.size(27.dp))

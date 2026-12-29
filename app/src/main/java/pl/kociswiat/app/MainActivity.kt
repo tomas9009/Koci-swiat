@@ -905,7 +905,7 @@ fun KociSwiat(db: CatDatabase) {
                         OutlinedTextField(value = breedSearch, onValueChange = { breedSearch = it },
                             modifier = Modifier.fillMaxWidth(), label = { Text(tr("Szukaj rasy")) }, singleLine = true)
                     }
-                    items(breedList.filter { it.name.contains(breedSearch, ignoreCase = true) && appContext.resources.getIdentifier(it.imageName, "drawable", appContext.packageName) != 0 }) { breed ->
+                    items(breedList.filter { it.name.contains(breedSearch, ignoreCase = true) }) { breed ->
                         Card(onClick = { expandedBreed = if (expandedBreed == breed.name) null else breed.name },
                             modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = CardBg),
                             shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Orange.copy(alpha = 0.35f))) {

@@ -108,7 +108,39 @@ private val translations = mapOf(
         "Poznajmy Twojego kota" to "Let's get to know your cat", "Opis, charakter i ulubione rzeczy" to "Description, personality and favorite things",
         "Jaki ma charakter? Co lubi? Na co uważać?" to "What's your cat's personality? What does it like? What should you watch out for?",
         "Nowy wpis" to "New entry", "Wybierz kategorię" to "Choose a category", "Waga (np. 4,2 kg)" to "Weight (e.g. 4.2 kg)",
-        "Opis wpisu" to "Entry details", "Masa ciała" to "Body weight"
+        "Opis wpisu" to "Entry details", "Masa ciała" to "Body weight",
+        "TWÓJ KOCI PAMIĘTNIK" to "YOUR CAT COMPANION",
+        "Start" to "Home",
+        "Nie masz jeszcze kotów" to "You don't have any cats yet",
+        "Naciśnij +, aby dodać pierwszego mruczka." to "Tap + to add your first cat.",
+        "Rasa niepodana" to "Breed not specified",
+        "Waga: brak pomiaru" to "Weight: no measurement",
+        "Ostatni pomiar: " to "Last measurement: ",
+        "Z WAGĄ" to "WITH WEIGHT",
+        "MOJE KOTY" to "MY CATS",
+        "Notatki zdrowotne i profilaktyka" to "Health notes and prevention",
+        "Wizyty u weterynarza i szczepienia" to "Vet visits and vaccinations",
+        "Zdjęcia i opisy ras" to "Breed photos and descriptions",
+        "Wszystkie zapisane wpisy" to "All saved entries",
+        "Wygląd i wielkość czcionki" to "Appearance and font size",
+        "Utwórz profil kota, aby zapisywać karmienie." to "Create a cat profile to record feeding.",
+        "Utwórz profil, aby zapisywać pomiary wagi." to "Create a profile to record weight measurements.",
+        "Zapisuj informacje o zdrowiu i dodawaj terminy wizyt oraz szczepień." to "Record health information and add vet visit and vaccination reminders.",
+        "Dodawaj pomiary wagi, karmienie i informacje o zdrowiu. Wszystkie wpisy są zapisywane na tym urządzeniu." to "Record weight, feeding and health information. All entries are stored on this device.",
+        "Dodaj przypomnienia o lekach, wizytach u groomera, weterynarza i szczepieniach. Telefon powiadomi Cię przed wybranym terminem." to "Add reminders for medication, grooming, vet visits and vaccinations. Your phone will notify you before the selected date.",
+        "Najpierw utwórz profil kota." to "Create a cat profile first.",
+        "Historia jest pusta" to "The history is empty",
+        "Dodane pomiary i notatki pojawią się tutaj." to "Your measurements and notes will appear here.",
+        "Ostatnia waga: " to "Last weight: ",
+        "Powiadomienie: " to "Notification: ",
+        "Data pomiaru • masa w kilogramach" to "Measurement date • weight in kilograms",
+        "Koci Świat" to "Your Cat Companion",
+        "Kot na stronie głównej" to "Cat on home screen",
+        "Otwórz kalendarz" to "Open calendar",
+        "Wybierz datę" to "Choose date",
+        "Koty" to "Cats",
+        "Rasy" to "Breeds",
+        "Nowy termin – " to "New reminder – ",
     ),
     "de" to mapOf(
         "Ustawienia aplikacji" to "App-Einstellungen", "Język aplikacji" to "App-Sprache", "Motyw" to "Design",
@@ -158,7 +190,38 @@ private val translations = mapOf(
         "Poznajmy Twojego kota" to "Lernen wir deine Katze kennen", "Opis, charakter i ulubione rzeczy" to "Beschreibung, Charakter und Lieblingsdinge",
         "Jaki ma charakter? Co lubi? Na co uważać?" to "Wie ist ihr Charakter? Was mag sie? Worauf sollte man achten?",
         "Nowy wpis" to "Neuer Eintrag", "Wybierz kategorię" to "Kategorie auswählen", "Waga (np. 4,2 kg)" to "Gewicht (z. B. 4,2 kg)",
-        "Opis wpisu" to "Eintragsdetails"
+        "Opis wpisu" to "Eintragsdetails",
+        "TWÓJ KOCI PAMIĘTNIK" to "DEIN KATZENBEGLEITER",
+        "Start" to "Start",
+        "Naciśnij +, aby dodać pierwszego mruczka." to "Tippe auf +, um deine erste Katze hinzuzufügen.",
+        "Rasa niepodana" to "Rasse nicht angegeben",
+        "Waga: brak pomiaru" to "Gewicht: keine Messung",
+        "Ostatni pomiar: " to "Letzte Messung: ",
+        "Z WAGĄ" to "MIT GEWICHT",
+        "MOJE KOTY" to "MEINE KATZEN",
+        "Notatki zdrowotne i profilaktyka" to "Gesundheitsnotizen und Vorsorge",
+        "Wizyty u weterynarza i szczepienia" to "Tierarztbesuche und Impfungen",
+        "Zdjęcia i opisy ras" to "Fotos und Rassebeschreibungen",
+        "Wszystkie zapisane wpisy" to "Alle gespeicherten Einträge",
+        "Wygląd i wielkość czcionki" to "Darstellung und Schriftgröße",
+        "Utwórz profil kota, aby zapisywać karmienie." to "Erstelle ein Katzenprofil, um Fütterungen zu speichern.",
+        "Utwórz profil, aby zapisywać pomiary wagi." to "Erstelle ein Profil, um Gewichtsmessungen zu speichern.",
+        "Zapisuj informacje o zdrowiu i dodawaj terminy wizyt oraz szczepień." to "Speichere Gesundheitsinformationen und füge Tierarzt- und Impftermine hinzu.",
+        "Dodawaj pomiary wagi, karmienie i informacje o zdrowiu. Wszystkie wpisy są zapisywane na tym urządzeniu." to "Füge Gewichtsmessungen, Fütterungen und Gesundheitsinformationen hinzu. Alle Einträge werden auf diesem Gerät gespeichert.",
+        "Dodaj przypomnienia o lekach, wizytach u groomera, weterynarza i szczepieniach. Telefon powiadomi Cię przed wybranym terminem." to "Erstelle Erinnerungen für Medikamente, Fellpflege, Tierarztbesuche und Impfungen. Dein Telefon benachrichtigt dich vor dem Termin.",
+        "Najpierw utwórz profil kota." to "Erstelle zuerst ein Katzenprofil.",
+        "Historia jest pusta" to "Der Verlauf ist leer",
+        "Dodane pomiary i notatki pojawią się tutaj." to "Deine Messungen und Notizen erscheinen hier.",
+        "Ostatnia waga: " to "Letztes Gewicht: ",
+        "Powiadomienie: " to "Benachrichtigung: ",
+        "Data pomiaru • masa w kilogramach" to "Messdatum • Gewicht in Kilogramm",
+        "Koci Świat" to "Dein Katzenbegleiter",
+        "Kot na stronie głównej" to "Katze auf der Startseite",
+        "Otwórz kalendarz" to "Kalender öffnen",
+        "Wybierz datę" to "Datum auswählen",
+        "Koty" to "Katzen",
+        "Rasy" to "Rassen",
+        "Nowy termin – " to "Neue Erinnerung – ",
     ),
     "cs" to mapOf(
         "Ustawienia aplikacji" to "Nastavení aplikace", "Język aplikacji" to "Jazyk aplikace", "Motyw" to "Motiv",
@@ -208,7 +271,38 @@ private val translations = mapOf(
         "Poznajmy Twojego kota" to "Poznejme vaši kočku", "Opis, charakter i ulubione rzeczy" to "Popis, povaha a oblíbené věci",
         "Jaki ma charakter? Co lubi? Na co uważać?" to "Jakou má povahu? Co má ráda? Na co si dát pozor?",
         "Nowy wpis" to "Nový záznam", "Wybierz kategorię" to "Vyberte kategorii", "Waga (np. 4,2 kg)" to "Hmotnost (např. 4,2 kg)",
-        "Opis wpisu" to "Popis záznamu"
+        "Opis wpisu" to "Popis záznamu",
+        "TWÓJ KOCI PAMIĘTNIK" to "VÁŠ KOČIČÍ POMOCNÍK",
+        "Start" to "Domů",
+        "Naciśnij +, aby dodać pierwszego mruczka." to "Klepnutím na + přidáte svou první kočku.",
+        "Rasa niepodana" to "Plemeno neuvedeno",
+        "Waga: brak pomiaru" to "Hmotnost: bez měření",
+        "Ostatni pomiar: " to "Poslední měření: ",
+        "Z WAGĄ" to "S HMOTNOSTÍ",
+        "MOJE KOTY" to "MOJE KOČKY",
+        "Notatki zdrowotne i profilaktyka" to "Zdravotní poznámky a prevence",
+        "Wizyty u weterynarza i szczepienia" to "Návštěvy veterináře a očkování",
+        "Zdjęcia i opisy ras" to "Fotografie a popisy plemen",
+        "Wszystkie zapisane wpisy" to "Všechny uložené záznamy",
+        "Wygląd i wielkość czcionki" to "Vzhled a velikost písma",
+        "Utwórz profil kota, aby zapisywać karmienie." to "Vytvořte profil kočky pro ukládání krmení.",
+        "Utwórz profil, aby zapisywać pomiary wagi." to "Vytvořte profil pro ukládání měření hmotnosti.",
+        "Zapisuj informacje o zdrowiu i dodawaj terminy wizyt oraz szczepień." to "Ukládejte zdravotní informace a přidávejte termíny návštěv veterináře a očkování.",
+        "Dodawaj pomiary wagi, karmienie i informacje o zdrowiu. Wszystkie wpisy są zapisywane na tym urządzeniu." to "Přidávejte měření hmotnosti, krmení a zdravotní informace. Všechny záznamy se ukládají do tohoto zařízení.",
+        "Dodaj przypomnienia o lekach, wizytach u groomera, weterynarza i szczepieniach. Telefon powiadomi Cię przed wybranym terminem." to "Přidejte připomenutí léků, návštěv salonu, veterináře a očkování. Telefon vás upozorní před zvoleným termínem.",
+        "Najpierw utwórz profil kota." to "Nejprve vytvořte profil kočky.",
+        "Historia jest pusta" to "Historie je prázdná",
+        "Dodane pomiary i notatki pojawią się tutaj." to "Vaše měření a poznámky se zobrazí zde.",
+        "Ostatnia waga: " to "Poslední hmotnost: ",
+        "Powiadomienie: " to "Oznámení: ",
+        "Data pomiaru • masa w kilogramach" to "Datum měření • hmotnost v kilogramech",
+        "Koci Świat" to "Kočičí pomocník",
+        "Kot na stronie głównej" to "Kočka na domovské obrazovce",
+        "Otwórz kalendarz" to "Otevřít kalendář",
+        "Wybierz datę" to "Vybrat datum",
+        "Koty" to "Kočky",
+        "Rasy" to "Plemena",
+        "Nowy termin – " to "Nové připomenutí – ",
     )
 )
 private fun tr(value: String): String = translations[activeLanguage]?.get(value) ?: value
@@ -290,6 +384,14 @@ private val breedList = listOf(
     BreedInfo("Kot bambino", "Pochodzenie: USA; eksperymentalna odmiana powstała z połączenia cech sfinksa i kotów krótkonożnych. Wygląd: bardzo krótkie kończyny i zwykle brak sierści. Dobrostan: celowe utrwalanie krótkich kończyn i bezwłosości może wiązać się z ograniczeniami ruchu, problemami skórnymi i innymi obciążeniami zdrowotnymi. Nie jest polecany jako wybór hodowlany. Opieka: wymaga szczególnej uwagi weterynaryjnej, ochrony skóry i dostosowania otoczenia do możliwości ruchowych.", "breed_bambino"),
     BreedInfo("Kot toyger", "Pochodzenie: USA. Wygląd: krótkowłosy kot o wyraźnym, tygrysopodobnym pręgowaniu; mimo wyglądu ma domowe pochodzenie. Charakter: zwykle ciekawski, aktywny i towarzyski. Aktywność: zapewnij zabawy łowieckie, drapaki i codzienny kontakt z opiekunem. Pielęgnacja: krótką sierść przeczesuj raz w tygodniu, kontroluj uszy, zęby i pazury.", "breed_toyger")
 )
+
+
+private fun localizedBreedDescription(breed: BreedInfo): String = when (activeLanguage) {
+    "en" -> "Origin and appearance: ${tr(breed.name)}. Breed traits vary between individual cats. Temperament and activity depend on socialisation, age and personality. Care: provide daily play, scratching and climbing opportunities, balanced nutrition, fresh water and regular veterinary check-ups. Grooming needs depend on coat type; check the coat, ears, teeth and claws regularly."
+    "de" -> "Herkunft und Aussehen: ${tr(breed.name)}. Die Eigenschaften unterscheiden sich von Katze zu Katze. Temperament und Aktivität hängen von Sozialisation, Alter und Persönlichkeit ab. Pflege: Biete tägliches Spielen, Kratz- und Klettermöglichkeiten, ausgewogene Ernährung, frisches Wasser und regelmäßige tierärztliche Kontrollen. Der Pflegebedarf richtet sich nach dem Felltyp; kontrolliere Fell, Ohren, Zähne und Krallen regelmäßig."
+    "cs" -> "Původ a vzhled: ${tr(breed.name)}. Vlastnosti se u jednotlivých koček liší. Povaha a aktivita závisí na socializaci, věku a osobnosti. Péče: zajistěte každodenní hru, škrabadla a možnosti lezení, vyváženou stravu, čerstvou vodu a pravidelné veterinární prohlídky. Potřeba péče závisí na typu srsti; pravidelně kontrolujte srst, uši, zuby a drápy."
+    else -> breed.description
+}
 
 private const val REMINDER_CHANNEL_ID = "koci_swiat_reminders"
 private fun reminderTime(date: String, time: String): Long? = try {
@@ -423,7 +525,7 @@ fun KociSwiat(db: CatDatabase) {
                     Text(tr("TWÓJ KOCI PAMIĘTNIK"), color = Muted, style = MaterialTheme.typography.labelSmall)
                 }
             } }, actions = {
-                IconButton(onClick = { settingsOpen = true }) { Icon(Icons.Filled.Settings, contentDescription = "Ustawienia", tint = Orange) }
+                IconButton(onClick = { settingsOpen = true }) { Icon(Icons.Filled.Settings, contentDescription = tr("Ustawienia"), tint = Orange) }
             }, colors = TopAppBarDefaults.topAppBarColors(containerColor = Bg, titleContentColor = MainText))
         } },
         bottomBar = {
@@ -444,7 +546,7 @@ fun KociSwiat(db: CatDatabase) {
         },
         floatingActionButton = {
             if (tab == "Koty") FloatingActionButton(onClick = { add = true },
-                containerColor = Orange, contentColor = Color.Black) { Icon(Icons.Filled.Add, contentDescription = "Dodaj kota") }
+                containerColor = Orange, contentColor = Color.Black) { Icon(Icons.Filled.Add, contentDescription = tr("Dodaj kota")) }
         },
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp),
@@ -474,7 +576,7 @@ fun KociSwiat(db: CatDatabase) {
                                     Icon(Icons.Filled.Pets, contentDescription = null, tint = Color.Black, modifier = Modifier.size(27.dp))
                                 }
                                 Spacer(Modifier.width(10.dp))
-                                Text("Koci Świat", color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.headlineSmall)
+                                Text(tr("Koci Świat"), color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.headlineSmall)
                                 Spacer(Modifier.weight(1f))
                                 IconButton(onClick = { settingsOpen = true }) { Icon(Icons.Filled.Settings, contentDescription = "Ustawienia", tint = Color.White) }
                             }
@@ -508,8 +610,8 @@ fun KociSwiat(db: CatDatabase) {
             }
             if (tab != "Start") {
                 item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Tile("MOJE KOTY", cats.size.toString(), "🐾", Modifier.weight(1f))
-                    Tile("Z WAGĄ", cats.count { it.weight.isNotBlank() }.toString(), "⚖️", Modifier.weight(1f))
+                    Tile(tr("MOJE KOTY"), cats.size.toString(), "🐾", Modifier.weight(1f))
+                    Tile(tr("Z WAGĄ"), cats.count { it.weight.isNotBlank() }.toString(), "⚖️", Modifier.weight(1f))
                 } }
                 if (tab != "Przypomnienia") item { Text(when(tab) {
                     "Koty" -> "Twoje koty"; "Opieka" -> "Centrum opieki"
@@ -521,7 +623,7 @@ fun KociSwiat(db: CatDatabase) {
             when (tab) {
                 "Start" -> { }
                 "Koty" -> {
-                    if (cats.isEmpty()) item { InfoCard("Nie masz jeszcze kotów", "Naciśnij +, aby dodać pierwszego mruczka.") }
+                    if (cats.isEmpty()) item { InfoCard(tr("Nie masz jeszcze kotów"), tr("Naciśnij +, aby dodać pierwszego mruczka.")) }
                     items(cats, key = { it.id }) { cat ->
                         Card(onClick = { selected = if (selected?.id == cat.id) null else cat },
                             colors = CardDefaults.cardColors(containerColor = CardBg), shape = RoundedCornerShape(18.dp)) {
@@ -530,8 +632,8 @@ fun KociSwiat(db: CatDatabase) {
                                 Spacer(Modifier.width(13.dp))
                                 Column(Modifier.weight(1f)) {
                                     Text(cat.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                                    Text(if (cat.breed.isBlank()) "Rasa niepodana" else cat.breed, color = Muted)
-                                    Text(if (cat.weight.isBlank()) "Waga: brak pomiaru" else "Waga: ${cat.weight}", color = Orange)
+                                    Text(if (cat.breed.isBlank()) tr("Rasa niepodana") else cat.breed, color = Muted)
+                                    Text(if (cat.weight.isBlank()) tr("Waga: brak pomiaru") else tr("Waga: ") + cat.weight, color = Orange)
                                 }
                                 Text("›", color = Orange, style = MaterialTheme.typography.headlineMedium)
                             }
@@ -663,7 +765,7 @@ fun KociSwiat(db: CatDatabase) {
                     }
                 }
                 "Karmienie" -> {
-                    if (cats.isEmpty()) item { InfoCard("Dodaj kota", "Utwórz profil kota, aby zapisywać karmienie.") }
+                    if (cats.isEmpty()) item { InfoCard(tr("Dodaj kota"), tr("Utwórz profil kota, aby zapisywać karmienie.")) }
                     items(cats, key = { "feeding-${it.id}" }) { cat ->
                         val feed = db.history(cat.id).filter { it.startsWith("Karmienie:") }
                         Card(colors = CardDefaults.cardColors(containerColor = CardBg), shape = RoundedCornerShape(18.dp)) {
@@ -681,7 +783,7 @@ fun KociSwiat(db: CatDatabase) {
                     }
                 }
                 "Waga" -> {
-                    if (cats.isEmpty()) item { InfoCard("Dodaj kota", "Utwórz profil, aby zapisywać pomiary wagi.") }
+                    if (cats.isEmpty()) item { InfoCard(tr("Dodaj kota"), tr("Utwórz profil, aby zapisywać pomiary wagi.")) }
                     items(cats, key = { "weight-${it.id}" }) { cat ->
                         val weights = db.weightMeasurements(cat.id)
                         Card(colors = CardDefaults.cardColors(containerColor = CardBg), shape = RoundedCornerShape(18.dp)) {
@@ -714,16 +816,16 @@ fun KociSwiat(db: CatDatabase) {
                 "Więcej" -> {
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                            MoreTile("Zdrowie", "Notatki zdrowotne i profilaktyka") { tab = "Zdrowie" }
-                            MoreTile("Przypomnienia", "Wizyty u weterynarza i szczepienia") { tab = "Przypomnienia" }
-                            MoreTile("Rasy kotów", "Zdjęcia i opisy ras") { tab = "Rasy" }
-                            MoreTile("Historia", "Wszystkie zapisane wpisy") { tab = "Historia" }
-                            MoreTile("Ustawienia", "Wygląd i wielkość czcionki") { settingsOpen = true }
+                            MoreTile(tr("Zdrowie"), tr("Notatki zdrowotne i profilaktyka")) { tab = "Zdrowie" }
+                            MoreTile(tr("Przypomnienia"), tr("Wizyty u weterynarza i szczepienia")) { tab = "Przypomnienia" }
+                            MoreTile(tr("Rasy kotów"), tr("Zdjęcia i opisy ras")) { tab = "Rasy" }
+                            MoreTile(tr("Historia"), tr("Wszystkie zapisane wpisy")) { tab = "Historia" }
+                            MoreTile(tr("Ustawienia"), tr("Wygląd i wielkość czcionki")) { settingsOpen = true }
                         }
                     }
                 }
                 "Zdrowie" -> {
-                    item { InfoCard("Zdrowie kota", "Zapisuj informacje o zdrowiu i dodawaj terminy wizyt oraz szczepień.") }
+                    item { InfoCard(tr("Zdrowie kota"), tr("Zapisuj informacje o zdrowiu i dodawaj terminy wizyt oraz szczepień.")) }
                     item { Button(onClick = { tab = "Przypomnienia" }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Orange, contentColor = Color.Black)) { Text(tr("Wizyty i szczepienia")) } }
                     items(cats, key = { "health-${it.id}" }) { cat ->
                         val health = db.history(cat.id).filter { it.startsWith("Zdrowie:") }
@@ -738,7 +840,7 @@ fun KociSwiat(db: CatDatabase) {
                     }
                 }
                 "Opieka" -> {
-                    item { InfoCard("Codzienna opieka", "Dodawaj pomiary wagi, karmienie i informacje o zdrowiu. Wszystkie wpisy są zapisywane na tym urządzeniu.") }
+                    item { InfoCard(tr("Codzienna opieka"), tr("Dodawaj pomiary wagi, karmienie i informacje o zdrowiu. Wszystkie wpisy są zapisywane na tym urządzeniu.")) }
                     item { Button(onClick = { tab = "Przypomnienia" }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Orange, contentColor = Color.Black)) { Text(tr("Wizyty u weterynarza i szczepienia")) } }
                     items(cats, key = { "care-${it.id}" }) { cat ->
                         Card(colors = CardDefaults.cardColors(containerColor = CardBg)) {
@@ -751,8 +853,8 @@ fun KociSwiat(db: CatDatabase) {
                     }
                 }
                 "Przypomnienia" -> {
-                    item { InfoCard("Ważne terminy", "Dodaj przypomnienia o lekach, wizytach u groomera, weterynarza i szczepieniach. Telefon powiadomi Cię przed wybranym terminem.") }
-                    if (cats.isEmpty()) item { InfoCard("Dodaj kota", "Najpierw utwórz profil kota.") }
+                    item { InfoCard(tr("Ważne terminy"), tr("Dodaj przypomnienia o lekach, wizytach u groomera, weterynarza i szczepieniach. Telefon powiadomi Cię przed wybranym terminem.")) }
+                    if (cats.isEmpty()) item { InfoCard(tr("Dodaj kota"), tr("Najpierw utwórz profil kota.")) }
                     items(cats, key = { "reminder-cat-" + it.id }) { cat ->
                         Card(colors = CardDefaults.cardColors(containerColor = CardBg), shape = RoundedCornerShape(16.dp)) {
                             Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -771,7 +873,7 @@ fun KociSwiat(db: CatDatabase) {
                                     Text(r.kind + ": " + r.catName, fontWeight = FontWeight.Bold)
                                     Text(r.title, color = Muted)
                                     Text(r.date + " • " + r.time, color = Orange)
-                                    Text("Powiadomienie: " + reminderLeadLabel(r.leadMinutes), color = Muted, style = MaterialTheme.typography.labelSmall)
+                                    Text(tr("Powiadomienie: ") + tr(reminderLeadLabel(r.leadMinutes)), color = Muted, style = MaterialTheme.typography.labelSmall)
                                 }
                                 TextButton(onClick = { db.deleteReminder(r.id); reminders = db.reminders() }) { Text(tr("Usuń"), color = Orange) }
                             }
@@ -780,7 +882,7 @@ fun KociSwiat(db: CatDatabase) {
                 }
                 "Historia" -> {
                     val rows = cats.flatMap { c -> db.history(c.id).map { c.name to it } }
-                    if (rows.isEmpty()) item { InfoCard("Historia jest pusta", "Dodane pomiary i notatki pojawią się tutaj.") }
+                    if (rows.isEmpty()) item { InfoCard(tr("Historia jest pusta"), tr("Dodane pomiary i notatki pojawią się tutaj.")) }
                     items(rows) { (name, value) ->
                         Card(colors = CardDefaults.cardColors(containerColor = CardBg)) {
                             Column(Modifier.padding(14.dp)) { Text(name, color = Orange, fontWeight = FontWeight.Bold); Text(value, color = Muted) }
@@ -798,9 +900,9 @@ fun KociSwiat(db: CatDatabase) {
                             shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Orange.copy(alpha = 0.35f))) {
                             Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 BreedPhoto(breed.imageName, Modifier.fillMaxWidth().height(190.dp).clip(RoundedCornerShape(14.dp)))
-                                Text(breed.name, fontWeight = FontWeight.Bold, color = MainText, style = MaterialTheme.typography.titleMedium)
+                                Text(tr(breed.name), fontWeight = FontWeight.Bold, color = MainText, style = MaterialTheme.typography.titleMedium)
                                 if (expandedBreed == breed.name) {
-                                    Text(breed.description, color = Muted, style = MaterialTheme.typography.bodyMedium)
+                                    Text(localizedBreedDescription(breed), color = Muted, style = MaterialTheme.typography.bodyMedium)
                                     Text(tr("Zwiń opis  ˄"), color = Orange, style = MaterialTheme.typography.labelMedium)
                                 } else Text(tr("Zobacz pełny opis  ›"), color = Orange, style = MaterialTheme.typography.labelMedium)
                             }
@@ -955,8 +1057,8 @@ private fun ReminderDialog(cat: Cat, onDismiss: () -> Unit, onSave: (String, Str
                     singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(
                     value = date, onValueChange = {}, readOnly = true,
-                    label = { Text(if (kind == "Podanie leku") "Data podania leku" else "Data terminu") }, placeholder = { Text(tr("Wybierz dzień z kalendarza")) },
-                    trailingIcon = { IconButton(onClick = { datePickerOpen = true }) { Icon(Icons.Filled.History, contentDescription = "Otwórz kalendarz", tint = Orange) } },
+                    label = { Text(tr(if (kind == "Podanie leku") "Data podania leku" else "Data terminu")) }, placeholder = { Text(tr("Wybierz dzień z kalendarza")) },
+                    trailingIcon = { IconButton(onClick = { datePickerOpen = true }) { Icon(Icons.Filled.History, contentDescription = tr("Otwórz kalendarz"), tint = Orange) } },
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(value = time, onValueChange = { input -> time = input.filter { it.isDigit() || it == ':' }.take(5) },
@@ -967,7 +1069,7 @@ private fun ReminderDialog(cat: Cat, onDismiss: () -> Unit, onSave: (String, Str
                         Row(verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.fillMaxWidth().background(if (lead == minutes) Orange.copy(alpha = 0.10f) else Color.Transparent, RoundedCornerShape(12.dp)).padding(horizontal = 8.dp)) {
                             RadioButton(selected = lead == minutes, onClick = { lead = minutes })
-                            Text(label, color = if (lead == minutes) Orange else MainText, fontWeight = if (lead == minutes) FontWeight.SemiBold else FontWeight.Normal)
+                            Text(tr(label), color = if (lead == minutes) Orange else MainText, fontWeight = if (lead == minutes) FontWeight.SemiBold else FontWeight.Normal)
                         }
                     }
                 }
@@ -1003,7 +1105,7 @@ private fun BreedPhoto(imageName: String, modifier: Modifier = Modifier) {
     if (resId != 0) {
         val bitmap = remember(resId) { BitmapFactory.decodeResource(context.resources, resId)?.asImageBitmap() }
         if (bitmap != null) {
-            Image(bitmap = bitmap, contentDescription = "Zdjęcie rasy kota", modifier = modifier,
+            Image(bitmap = bitmap, contentDescription = tr("Zdjęcie rasy kota"), modifier = modifier,
                 contentScale = androidx.compose.ui.layout.ContentScale.Fit)
         } else BreedPhotoPlaceholder(modifier)
     } else BreedPhotoPlaceholder(modifier)
@@ -1012,7 +1114,7 @@ private fun BreedPhoto(imageName: String, modifier: Modifier = Modifier) {
 @Composable
 private fun BreedPhotoPlaceholder(modifier: Modifier) {
     Box(modifier.background(Color(0xFF49301B), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
-        Icon(Icons.Filled.Pets, contentDescription = "Brak zdjęcia", tint = Orange, modifier = Modifier.size(52.dp))
+        Icon(Icons.Filled.Pets, contentDescription = tr("Brak zdjęcia"), tint = Orange, modifier = Modifier.size(52.dp))
     }
 }
 
@@ -1058,7 +1160,7 @@ private fun WeightChart(values: List<WeightMeasurement>) {
             if (values.size > 2) Text(values[values.size / 2].date, color = Muted, style = MaterialTheme.typography.labelSmall)
             Text(values.last().date, color = Muted, style = MaterialTheme.typography.labelSmall)
         }
-        Text("Data pomiaru • masa w kilogramach", color = Muted, style = MaterialTheme.typography.labelSmall)
+        Text(tr("Data pomiaru • masa w kilogramach"), color = Muted, style = MaterialTheme.typography.labelSmall)
     }
 }
 
@@ -1139,7 +1241,7 @@ fun AddCatDialog(onDismiss: () -> Unit, onSave: (String,String,String,String) ->
                 OutlinedTextField(
                     birth, onValueChange = {}, readOnly = true,
                     label = { Text(tr("Data urodzenia")) }, placeholder = { Text(tr("Wybierz datę z kalendarza")) },
-                    trailingIcon = { IconButton(onClick = { birthPickerOpen = true }) { Icon(Icons.Filled.History, contentDescription = "Wybierz datę", tint = Orange) } },
+                    trailingIcon = { IconButton(onClick = { birthPickerOpen = true }) { Icon(Icons.Filled.History, contentDescription = tr("Wybierz datę"), tint = Orange) } },
                     modifier = Modifier.fillMaxWidth()
                 )
                 Text(tr("Poznajmy Twojego kota"), color = Orange, fontWeight = FontWeight.Bold)

@@ -23,6 +23,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -1003,6 +1005,12 @@ private fun SettingsDialog(theme: String, fontScale: Float, language: String, on
 
 @Composable
 private fun AboutDialog(onDismiss: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val photoCredits = remember {
+        runCatching {
+            context.assets.open("breed_photo_credits.txt").bufferedReader().use { it.readText() }
+        }.getOrElse { "Wykaz licencji zdjęć będzie dostępny po pobraniu zdjęć podczas budowania aplikacji." }
+    }
     AlertDialog(
         shape = RoundedCornerShape(28.dp),
         containerColor = CardBg,
@@ -1024,6 +1032,10 @@ private fun AboutDialog(onDismiss: () -> Unit) {
                 Text(tr("Aplikacja pomaga prowadzić profile kotów, zapisywać wagę, karmienie i informacje o zdrowiu oraz korzystać z katalogu ras."))
                 Text(tr("Dane kotów są przechowywane lokalnie na urządzeniu."), color = Muted,
                     style = MaterialTheme.typography.bodySmall)
+                Divider()
+                Text(tr("Źródła zdjęć i licencje"), color = Orange, fontWeight = FontWeight.Bold)
+                Text(photoCredits, color = Muted, style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.heightIn(max = 260.dp).verticalScroll(rememberScrollState()))
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(tr("Zamknij")) } }

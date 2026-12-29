@@ -535,25 +535,18 @@ fun KociSwiat(db: CatDatabase) {
                         OutlinedTextField(value = breedSearch, onValueChange = { breedSearch = it },
                             modifier = Modifier.fillMaxWidth(), label = { Text("Szukaj rasy") }, singleLine = true)
                     }
-                    items(breedList.filter { it.name.contains(breedSearch, ignoreCase = true) && appContext.resources.getIdentifier(it.imageName, "drawable", appContext.packageName) != 0 }.chunked(2)) { pair ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            pair.forEach { breed ->
-                                Card(onClick = { expandedBreed = if (expandedBreed == breed.name) null else breed.name },
-                                    modifier = Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = CardBg),
-                                    shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Orange.copy(alpha = 0.45f))) {
-                                    Column(Modifier.padding(7.dp)) {
-                                        BreedPhoto(breed.imageName, Modifier.fillMaxWidth().height(220.dp))
-                                        Spacer(Modifier.height(8.dp))
-                                        Text(breed.name, fontWeight = FontWeight.Bold, color = MainText,
-                                            style = MaterialTheme.typography.titleSmall, minLines = 2)
-                                        if (expandedBreed == breed.name) {
-                                            Spacer(Modifier.height(6.dp))
-                                            Text(breed.description, color = Muted, style = MaterialTheme.typography.bodySmall)
-                                        } else Text("Zobacz opis  ›", color = Orange, style = MaterialTheme.typography.labelSmall)
-                                    }
-                                }
+                    items(breedList.filter { it.name.contains(breedSearch, ignoreCase = true) && appContext.resources.getIdentifier(it.imageName, "drawable", appContext.packageName) != 0 }) { breed ->
+                        Card(onClick = { expandedBreed = if (expandedBreed == breed.name) null else breed.name },
+                            modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = CardBg),
+                            shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Orange.copy(alpha = 0.35f))) {
+                            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                BreedPhoto(breed.imageName, Modifier.fillMaxWidth().height(190.dp).clip(RoundedCornerShape(14.dp)))
+                                Text(breed.name, fontWeight = FontWeight.Bold, color = MainText, style = MaterialTheme.typography.titleMedium)
+                                if (expandedBreed == breed.name) {
+                                    Text(breed.description, color = Muted, style = MaterialTheme.typography.bodyMedium)
+                                    Text("Zwiń opis  ˄", color = Orange, style = MaterialTheme.typography.labelMedium)
+                                } else Text("Zobacz pełny opis  ›", color = Orange, style = MaterialTheme.typography.labelMedium)
                             }
-                            if (pair.size == 1) Spacer(Modifier.weight(1f))
                         }
                     }
                 }

@@ -62,20 +62,20 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private data class BreedInfo(val name: String, val description: String, val imageIndex: Int)
+private data class BreedInfo(val name: String, val description: String, val imageName: String)
 
 private val breedList = listOf(
-    BreedInfo("Kot europejski krótkowłosy", "Zwykle odporny i łatwy w pielęgnacji. Występuje w wielu umaszczeniach.", 0),
-    BreedInfo("Maine Coon", "Duży, łagodny kot o półdługiej sierści. Wymaga regularnego czesania.", 1),
-    BreedInfo("Kot brytyjski krótkowłosy", "Spokojny, niezależny kot o gęstej sierści i mocnej budowie.", 2),
-    BreedInfo("Ragdoll", "Towarzyski i łagodny kot o półdługiej sierści.", 3),
-    BreedInfo("Syjamski", "Aktywny, rozmowny i bardzo kontaktowy kot.", 4),
-    BreedInfo("Perski", "Spokojny kot z długą sierścią. Wymaga częstej pielęgnacji.", 5),
-    BreedInfo("Norweski leśny", "Silny kot o gęstej sierści. Lubi wspinaczkę.", 6),
-    BreedInfo("Sfinks", "Kot bezwłosy, wymagający regularnej pielęgnacji skóry.", 7),
-    BreedInfo("Bengalski", "Energiczny i ciekawski kot o cętkowanym umaszczeniu.", 8),
-    BreedInfo("Abisyński", "Zwinny, aktywny kot o krótkiej sierści.", 9)
-)
+    BreedInfo("Kot europejski krótkowłosy", "Pochodzenie: naturalna rasa europejska, blisko związana z kotami domowymi. Wygląd: średniej wielkości, muskularne ciało, krótka i gęsta sierść; występuje w wielu kolorach i wzorach. Charakter: zwykle zrównoważony, inteligentny i samodzielny, ale chętnie nawiązuje więź z opiekunem. Pielęgnacja: wystarczy regularne szczotkowanie, kontrola pazurów, uszu i zębów. Aktywność: zapewnij zabawę, drapak i możliwość eksploracji. Zdrowie: dbaj o prawidłową masę ciała, szczepienia i profilaktyczne wizyty u weterynarza.", "breed_european"),
+    BreedInfo("Maine Coon", "Pochodzenie: Stany Zjednoczone, stan Maine. Wygląd: jedna z największych ras kotów domowych; długie, muskularne ciało, puszysty ogon, pędzelki na uszach i półdługa wodoodporna sierść. Charakter: przyjazny, łagodny, ciekawski i często bardzo towarzyski. Pielęgnacja: czesz sierść kilka razy w tygodniu, szczególnie pod pachami i za uszami. Aktywność: lubi wspinanie, wysokie drapaki, zabawki logiczne i kontakt z człowiekiem. Zdrowie: warto omawiać z hodowcą i weterynarzem badania kardiologiczne oraz stawów biodrowych.", "breed_maine_coon"),
+    BreedInfo("Kot brytyjski krótkowłosy", "Pochodzenie: Wielka Brytania. Wygląd: krępa, mocna sylwetka, okrągła głowa, pełne policzki i bardzo gęsta, sprężysta sierść; popularne jest umaszczenie niebieskie, ale występuje wiele odmian. Charakter: spokojny, cierpliwy i niezależny; zwykle lubi przebywać blisko rodziny, nie zawsze przepada za noszeniem na rękach. Pielęgnacja: szczotkuj regularnie, częściej w okresie linienia. Aktywność: codzienna, umiarkowana zabawa pomaga zapobiegać nadwadze. Zdrowie: kontroluj wagę i uzgadniaj z weterynarzem badania typowe dla rasy, w tym serca.", "breed_british"),
+    BreedInfo("Ragdoll", "Pochodzenie: Stany Zjednoczone, Kalifornia. Wygląd: duży kot o półdługiej, jedwabistej sierści, niebieskich oczach i charakterystycznym umaszczeniu point. Charakter: łagodny, kontaktowy i zwykle mocno związany z domownikami; każdy kot ma jednak własny temperament. Pielęgnacja: czesz kilka razy w tygodniu, zwracając uwagę na kołtuny. Aktywność: lubi spokojną zabawę i towarzystwo, potrzebuje też codziennego ruchu. Zdrowie: wybieraj odpowiedzialne hodowle i pytaj o badania serca oraz historię zdrowotną rodziców.", "breed_ragdoll"),
+    BreedInfo("Kot syjamski", "Pochodzenie: Tajlandia. Wygląd: smukła sylwetka, długie kończyny, klinowata głowa, duże uszy i niebieskie oczy; jaśniejsze ciało kontrastuje z ciemniejszymi znaczeniami na pysku, uszach, łapach i ogonie. Charakter: bardzo komunikatywny, inteligentny, aktywny i przywiązany do ludzi. Pielęgnacja: krótka sierść jest łatwa w utrzymaniu, ale wymaga zwykłej kontroli skóry, uszu i zębów. Aktywność: potrzebuje codziennej zabawy, zabawek interaktywnych i kontaktu. Nie lubi długiej nudy ani samotności.", "breed_siamese"),
+    BreedInfo("Kot perski", "Pochodzenie: historycznie związany z Persją, współczesna rasa rozwijana m.in. w Europie. Wygląd: krępa budowa, okrągła głowa, krótki pyszczek i długa, obfita sierść. Charakter: zwykle spokojny, łagodny i ceniący stabilne otoczenie. Pielęgnacja: wymaga codziennego czesania, kontroli kołtunów oraz regularnego oczyszczania okolic oczu. Aktywność: preferuje krótsze sesje zabawy i wygodne miejsca do odpoczynku. Zdrowie: płaski pyszczek może wiązać się z problemami oddechowymi i okulistycznymi; wybieraj odpowiedzialną hodowlę i konsultuj objawy z weterynarzem.", "breed_persian"),
+    BreedInfo("Kot norweski leśny", "Pochodzenie: Norwegia. Wygląd: duży, mocny kot o półdługiej, gęstej sierści z obfitym podszerstkiem, kryzą i puszystym ogonem. Charakter: przyjazny, spokojny, niezależny i ciekawski; często lubi obserwować otoczenie z wysokości. Pielęgnacja: regularnie czesz, szczególnie w okresie linienia. Aktywność: zapewnij stabilne, wysokie drapaki, półki i możliwość wspinania. Zdrowie: utrzymuj prawidłową wagę i rozmawiaj z weterynarzem o badaniach zalecanych dla rasy.", "breed_norwegian"),
+    BreedInfo("Sfinks", "Pochodzenie: współczesna rasa rozwijana w Kanadzie. Wygląd: niemal bezwłosa skóra, duże uszy, wyraźne kości policzkowe i smukłe, umięśnione ciało; skóra może mieć różne kolory i wzory. Charakter: zwykle bardzo towarzyski, energiczny i ciepłolubny. Pielęgnacja: brak futra nie oznacza braku pielęgnacji — skórę trzeba delikatnie czyścić zgodnie z zaleceniami weterynarza, kontrolować uszy i chronić przed wychłodzeniem oraz słońcem. Aktywność: lubi zabawę i bliskość człowieka. Zapewnij ciepłe legowiska.", "breed_sphynx"),
+    BreedInfo("Kot bengalski", "Pochodzenie: rasa rozwijana w Stanach Zjednoczonych z udziałem kotów domowych i azjatyckiego kota lamparciego w odległych pokoleniach. Wygląd: atletyczna sylwetka, krótka, lśniąca sierść z charakterystycznymi rozetami lub marmurkowym wzorem. Charakter: energiczny, ciekawski, inteligentny i często bardzo aktywny. Pielęgnacja: krótka sierść jest łatwa w utrzymaniu. Aktywność: potrzebuje intensywnej codziennej zabawy, wspinania, zabawek węchowych i zajęć umysłowych. Zdrowie: pytaj o badania genetyczne i kardiologiczne zalecane dla linii hodowlanej.", "breed_bengal"),
+    BreedInfo("Kot abisyński", "Pochodzenie: nazwa nawiązuje do Abisynii, choć historia rasy jest złożona. Wygląd: średniej wielkości, smukły i muskularny kot z dużymi uszami; krótka sierść ma charakterystyczne pręgowanie typu ticking, czyli kilka odcieni na pojedynczym włosie. Charakter: żywy, ciekawski, inteligentny i chętny do uczestniczenia w codziennym życiu domowników. Pielęgnacja: krótka sierść nie wymaga skomplikowanych zabiegów. Aktywność: zapewnij wspinaczki, zabawki i zadania umysłowe. Zdrowie: regularne kontrole weterynaryjne i odpowiedzialny dobór hodowli są ważne.", "breed_abyssinian")
+);
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -243,7 +243,7 @@ fun KociSwiat(db: CatDatabase) {
                                     modifier = Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = CardBg),
                                     shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Orange.copy(alpha = 0.45f))) {
                                     Column(Modifier.padding(7.dp)) {
-                                        BreedPhoto(breed.imageIndex, Modifier.fillMaxWidth().height(165.dp))
+                                        BreedPhoto(breed.imageName, Modifier.fillMaxWidth().height(220.dp))
                                         Spacer(Modifier.height(8.dp))
                                         Text(breed.name, fontWeight = FontWeight.Bold, color = MainText,
                                             style = MaterialTheme.typography.titleSmall, minLines = 2)
@@ -306,18 +306,23 @@ private fun SettingsDialog(theme: String, fontScale: Float, onTheme: (String) ->
 }
 
 @Composable
-private fun BreedPhoto(index: Int, modifier: Modifier = Modifier) {
+private fun BreedPhoto(imageName: String, modifier: Modifier = Modifier) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    val bitmap = remember(index) {
-        val sheet = BitmapFactory.decodeResource(context.resources, R.drawable.breeds_sheet)
-        val cellW = sheet.width / 5
-        val cellH = sheet.height / 2
-        android.graphics.Bitmap.createBitmap(
-            sheet, (index % 5) * cellW, (index / 5) * cellH, cellW, cellH
-        ).asImageBitmap()
+    val resId = remember(imageName) { context.resources.getIdentifier(imageName, "drawable", context.packageName) }
+    if (resId != 0) {
+        val bitmap = remember(resId) { BitmapFactory.decodeResource(context.resources, resId)?.asImageBitmap() }
+        if (bitmap != null) {
+            Image(bitmap = bitmap, contentDescription = "Zdjęcie rasy kota", modifier = modifier,
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+        } else BreedPhotoPlaceholder(modifier)
+    } else BreedPhotoPlaceholder(modifier)
+}
+
+@Composable
+private fun BreedPhotoPlaceholder(modifier: Modifier) {
+    Box(modifier.background(Color(0xFF49301B), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
+        Icon(Icons.Filled.Pets, contentDescription = "Brak zdjęcia", tint = Orange, modifier = Modifier.size(52.dp))
     }
-    Image(bitmap = bitmap, contentDescription = "Zdjęcie rasy kota", modifier = modifier,
-        contentScale = androidx.compose.ui.layout.ContentScale.Crop)
 }
 
 @Composable

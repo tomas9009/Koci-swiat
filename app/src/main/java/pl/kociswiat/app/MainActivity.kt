@@ -294,7 +294,7 @@ fun KociSwiat(db: CatDatabase) {
             verticalArrangement = Arrangement.spacedBy(13.dp)) {
             if (tab == "Start") {
                 item {
-                    val heroId = appContext.resources.getIdentifier("breed_ragdoll", "drawable", appContext.packageName)
+                    val heroId = appContext.resources.getIdentifier("start_hero", "drawable", appContext.packageName)
                     BoxWithConstraints(Modifier.fillMaxWidth().heightIn(min = 560.dp, max = 760.dp)) {
                         val heroHeight = maxHeight * 0.43f
                         Box(Modifier.fillMaxWidth().height(heroHeight).clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))) {

@@ -254,7 +254,7 @@ fun KociSwiat(db: CatDatabase) {
 
     Scaffold(
         containerColor = Bg,
-        topBar = { Column {
+        topBar = { if (tab != "Start") {
             TopAppBar(title = { Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(38.dp).background(Orange, CircleShape), contentAlignment = Alignment.Center) {
                     Icon(Icons.Filled.Pets, contentDescription = null, tint = Color.Black)
@@ -293,38 +293,48 @@ fun KociSwiat(db: CatDatabase) {
             verticalArrangement = Arrangement.spacedBy(13.dp)) {
             if (tab == "Start") {
                 item {
-                    Box(Modifier.fillMaxWidth().height(205.dp).clip(RoundedCornerShape(22.dp))) {
-                        val heroId = appContext.resources.getIdentifier("breed_maine_coon", "drawable", appContext.packageName)
-                        if (heroId != 0) {
-                            Image(bitmap = BitmapFactory.decodeResource(appContext.resources, heroId)!!.asImageBitmap(),
-                                contentDescription = "Kot na stronie głównej", modifier = Modifier.fillMaxSize(),
-                                contentScale = androidx.compose.ui.layout.ContentScale.Crop)
-                        } else Box(Modifier.fillMaxSize().background(Color(0xFF382517)))
-                        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.48f)).padding(18.dp), contentAlignment = Alignment.BottomStart) {
-                            Column {
-                                Text("Koci Świat", color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.headlineMedium)
-                                Text("Twój pomocnik w opiece nad kotem", color = Color.White)
+                    val heroId = appContext.resources.getIdentifier("breed_maine_coon", "drawable", appContext.packageName)
+                    BoxWithConstraints(Modifier.fillMaxWidth().heightIn(min = 560.dp, max = 760.dp)) {
+                        val heroHeight = maxHeight * 0.43f
+                        Box(Modifier.fillMaxWidth().height(heroHeight).clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))) {
+                            if (heroId != 0) {
+                                Image(bitmap = BitmapFactory.decodeResource(appContext.resources, heroId)!!.asImageBitmap(),
+                                    contentDescription = "Kot na stronie głównej", modifier = Modifier.fillMaxSize(),
+                                    contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                            } else Box(Modifier.fillMaxSize().background(Color(0xFF382517)))
+                            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.20f)))
+                            Row(Modifier.align(Alignment.TopStart).padding(17.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Box(Modifier.size(42.dp).background(Orange, CircleShape), contentAlignment = Alignment.Center) {
+                                    Icon(Icons.Filled.Pets, contentDescription = null, tint = Color.Black, modifier = Modifier.size(27.dp))
+                                }
+                                Spacer(Modifier.width(10.dp))
+                                Text("Koci Świat", color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.headlineSmall)
+                                Spacer(Modifier.weight(1f))
+                                IconButton(onClick = { settingsOpen = true }) { Icon(Icons.Filled.Settings, contentDescription = "Ustawienia", tint = Color.White) }
                             }
+                            Text("Twój pomocnik w opiece nad kotem", color = Color.White,
+                                modifier = Modifier.align(Alignment.BottomStart).padding(17.dp),
+                                style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium)
                         }
-                    }
-                }
-                item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Tile("MOJE KOTY", cats.size.toString(), "🐾", Modifier.weight(1f))
-                    Tile("Z WAGĄ", cats.count { it.weight.isNotBlank() }.toString(), "⚖️", Modifier.weight(1f))
-                    Tile("PRZYPOMNIENIA", reminders.size.toString(), "🔔", Modifier.weight(1f))
-                } }
-                item { Text("Co chcesz zrobić?", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) }
-                item {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            HomeTile("Moje koty", "🐈", Modifier.weight(1f)) { tab = "Koty" }
-                            HomeTile("Karmienie", "🥣", Modifier.weight(1f)) { tab = "Karmienie" }
-                            HomeTile("Waga", "⚖️", Modifier.weight(1f)) { tab = "Waga" }
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            HomeTile("Zdrowie", "💗", Modifier.weight(1f)) { tab = "Zdrowie" }
-                            HomeTile("Przypomnienia", "🔔", Modifier.weight(1f)) { tab = "Przypomnienia" }
-                            HomeTile("Rasy kotów", "🐾", Modifier.weight(1f)) { tab = "Rasy" }
+                        Column(Modifier.fillMaxWidth().padding(top = heroHeight - 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    HomeTile("Moje koty", "🐈", Modifier.weight(1f).height(82.dp)) { tab = "Koty" }
+                                    HomeTile("Karmienie", "🥣", Modifier.weight(1f).height(82.dp)) { tab = "Karmienie" }
+                                    HomeTile("Waga", "⚖️", Modifier.weight(1f).height(82.dp)) { tab = "Waga" }
+                                }
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    HomeTile("Zdrowie", "💗", Modifier.weight(1f).height(82.dp)) { tab = "Zdrowie" }
+                                    HomeTile("Przypomnienia", "🔔", Modifier.weight(1f).height(82.dp)) { tab = "Przypomnienia" }
+                                    HomeTile("Rasy kotów", "🐾", Modifier.weight(1f).height(82.dp)) { tab = "Rasy" }
+                                }
+                            }
+                            Box(Modifier.fillMaxWidth().height(112.dp).clip(RoundedCornerShape(18.dp))
+                                .background(Color(0xFF160E09)), contentAlignment = Alignment.BottomEnd) {
+                                Text("🐈", modifier = Modifier.padding(end = 34.dp, bottom = 8.dp), fontSize = 74.sp)
+                                Text("KOCI ŚWIAT", modifier = Modifier.align(Alignment.BottomStart).padding(14.dp),
+                                    color = Orange, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelLarge)
+                            }
                         }
                     }
                 }

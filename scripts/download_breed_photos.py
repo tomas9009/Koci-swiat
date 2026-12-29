@@ -182,5 +182,5 @@ if missing:
         ""
     ])
     with open(os.path.join(ASSETS, "breed_photo_credits.txt"), "w", encoding="utf-8") as target:
-        target.write("\\n".join(credits))
+        target.write("\n".join(credits))
 print("Gotowe. Zdjęcia z potwierdzoną wolną licencją:", len(used), "Brak zdjęcia:", len(missing), flush=True)

@@ -550,10 +550,10 @@ fun KociSwiat(db: CatDatabase) {
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Column(Modifier.weight(1f)) {
-                                            Text("PROFIL KOTA", color = Orange,
+                                            Text(tr("PROFIL KOTA"), color = Orange,
                                                 style = MaterialTheme.typography.labelLarge,
                                                 fontWeight = FontWeight.Bold)
-                                            Text("Wszystko o Twoim mruczku", color = Muted,
+                                            Text(tr("Wszystko o Twoim mruczku"), color = Muted,
                                                 style = MaterialTheme.typography.bodySmall)
                                         }
                                         Icon(Icons.Filled.Pets, contentDescription = null, tint = Orange)
@@ -576,7 +576,7 @@ fun KociSwiat(db: CatDatabase) {
                                             fontWeight = FontWeight.Bold,
                                             style = MaterialTheme.typography.headlineSmall)
                                         Divider(color = Orange.copy(alpha = 0.25f))
-                                        Text("PODSTAWOWE INFORMACJE", color = Orange,
+                                        Text(tr("PODSTAWOWE INFORMACJE"), color = Orange,
                                             style = MaterialTheme.typography.labelMedium,
                                             fontWeight = FontWeight.Bold)
 
@@ -599,7 +599,7 @@ fun KociSwiat(db: CatDatabase) {
                                                 .padding(16.dp),
                                             verticalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
-                                            Text("O MOIM KOCIE", color = Orange,
+                                            Text(tr("O MOIM KOCIE"), color = Orange,
                                                 style = MaterialTheme.typography.labelLarge,
                                                 fontWeight = FontWeight.Bold)
                                             Text(cat.notes, color = MainText,
@@ -607,7 +607,7 @@ fun KociSwiat(db: CatDatabase) {
                                                 lineHeight = 24.sp)
                                         }
                                     } else {
-                                        Text("Dodaj kilka słów o charakterze, ulubionych zabawach i zwyczajach kota.",
+                                        Text(tr("Dodaj kilka słów o charakterze, ulubionych zabawach i zwyczajach kota."),
                                             color = Muted, style = MaterialTheme.typography.bodySmall)
                                     }
 
@@ -619,21 +619,21 @@ fun KociSwiat(db: CatDatabase) {
                                             onClick = { photoPicker.launch(arrayOf("image/*")) },
                                             modifier = Modifier.weight(1f),
                                             shape = RoundedCornerShape(14.dp)
-                                        ) { Text("Zmień zdjęcie") }
+                                        ) { Text(tr("Zmień zdjęcie")) }
                                         OutlinedButton(
                                             onClick = { entry = true },
                                             modifier = Modifier.weight(1f),
                                             shape = RoundedCornerShape(14.dp)
-                                        ) { Text("Dodaj wpis") }
+                                        ) { Text(tr("Dodaj wpis")) }
                                     }
 
                                     Divider(color = Muted.copy(alpha = 0.22f))
-                                    Text("Historia", color = MainText,
+                                    Text(tr("Historia"), color = MainText,
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold)
                                     val history = db.history(cat.id)
                                     if (history.isEmpty()) {
-                                        Text("Nie dodano jeszcze żadnych wpisów.",
+                                        Text(tr("Nie dodano jeszcze żadnych wpisów."),
                                             color = Muted, style = MaterialTheme.typography.bodyMedium)
                                     } else {
                                         history.forEach { item ->
@@ -653,7 +653,7 @@ fun KociSwiat(db: CatDatabase) {
 
                                     val weights = db.weightMeasurements(cat.id)
                                     if (weights.size > 1) {
-                                        Text("Historia masy ciała", color = Orange,
+                                        Text(tr("Historia masy ciała"), color = Orange,
                                             fontWeight = FontWeight.Bold)
                                         WeightChart(weights)
                                     }
@@ -672,9 +672,9 @@ fun KociSwiat(db: CatDatabase) {
                                     CatPhoto(cat.photoPath, Modifier.size(52.dp))
                                     Spacer(Modifier.width(10.dp))
                                     Text(cat.name, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                                    Button(onClick = { selected = cat; entry = true }, colors = ButtonDefaults.buttonColors(containerColor = Orange, contentColor = Color.Black)) { Text("Dodaj wpis") }
+                                    Button(onClick = { selected = cat; entry = true }, colors = ButtonDefaults.buttonColors(containerColor = Orange, contentColor = Color.Black)) { Text(tr("Dodaj wpis")) }
                                 }
-                                if (feed.isEmpty()) Text("Brak zapisanych karmień", color = Muted)
+                                if (feed.isEmpty()) Text(tr("Brak zapisanych karmień"), color = Muted)
                                 else feed.take(4).forEach { Text(it, color = Muted) }
                             }
                         }
@@ -693,11 +693,11 @@ fun KociSwiat(db: CatDatabase) {
                                         Text(cat.name, fontWeight = FontWeight.Bold)
                                         Text(if (cat.weight.isBlank()) "Brak pomiaru" else cat.weight, color = Orange)
                                     }
-                                    Button(onClick = { selected = cat; entry = true }, colors = ButtonDefaults.buttonColors(containerColor = Orange, contentColor = Color.Black)) { Text("Dodaj pomiar") }
+                                    Button(onClick = { selected = cat; entry = true }, colors = ButtonDefaults.buttonColors(containerColor = Orange, contentColor = Color.Black)) { Text(tr("Dodaj pomiar")) }
                                 }
                                 if (weights.size > 1) {
                                     WeightChart(weights)
-                                    Text("Historia pomiarów", color = Orange, fontWeight = FontWeight.Bold)
+                                    Text(tr("Historia pomiarów"), color = Orange, fontWeight = FontWeight.Bold)
                                     weights.asReversed().forEach { measurement ->
                                         Row(Modifier.fillMaxWidth().background(Color(0xFF292929), RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                                             Text(measurement.date, color = Muted, modifier = Modifier.weight(1f))
@@ -724,28 +724,28 @@ fun KociSwiat(db: CatDatabase) {
                 }
                 "Zdrowie" -> {
                     item { InfoCard("Zdrowie kota", "Zapisuj informacje o zdrowiu i dodawaj terminy wizyt oraz szczepień.") }
-                    item { Button(onClick = { tab = "Przypomnienia" }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Orange, contentColor = Color.Black)) { Text("Wizyty i szczepienia") } }
+                    item { Button(onClick = { tab = "Przypomnienia" }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Orange, contentColor = Color.Black)) { Text(tr("Wizyty i szczepienia")) } }
                     items(cats, key = { "health-${it.id}" }) { cat ->
                         val health = db.history(cat.id).filter { it.startsWith("Zdrowie:") }
                         Card(colors = CardDefaults.cardColors(containerColor = CardBg)) {
                             Column(Modifier.fillMaxWidth().padding(14.dp)) {
                                 Text(cat.name, fontWeight = FontWeight.Bold)
-                                if (health.isEmpty()) Text("Brak notatek zdrowotnych", color = Muted)
+                                if (health.isEmpty()) Text(tr("Brak notatek zdrowotnych"), color = Muted)
                                 else health.forEach { Text(it, color = Muted) }
-                                TextButton(onClick = { selected = cat; entry = true }) { Text("Dodaj notatkę", color = Orange) }
+                                TextButton(onClick = { selected = cat; entry = true }) { Text(tr("Dodaj notatkę"), color = Orange) }
                             }
                         }
                     }
                 }
                 "Opieka" -> {
                     item { InfoCard("Codzienna opieka", "Dodawaj pomiary wagi, karmienie i informacje o zdrowiu. Wszystkie wpisy są zapisywane na tym urządzeniu.") }
-                    item { Button(onClick = { tab = "Przypomnienia" }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Orange, contentColor = Color.Black)) { Text("Wizyty u weterynarza i szczepienia") } }
+                    item { Button(onClick = { tab = "Przypomnienia" }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Orange, contentColor = Color.Black)) { Text(tr("Wizyty u weterynarza i szczepienia")) } }
                     items(cats, key = { "care-${it.id}" }) { cat ->
                         Card(colors = CardDefaults.cardColors(containerColor = CardBg)) {
                             Column(Modifier.padding(14.dp)) {
                                 Text(cat.name, fontWeight = FontWeight.Bold)
                                 Text(if (cat.weight.isBlank()) "Brak pomiaru wagi" else "Ostatnia waga: ${cat.weight}", color = Muted)
-                                TextButton(onClick = { selected = cat; tab = "Koty"; entry = true }) { Text("Dodaj wpis", color = Orange) }
+                                TextButton(onClick = { selected = cat; tab = "Koty"; entry = true }) { Text(tr("Dodaj wpis"), color = Orange) }
                             }
                         }
                     }
@@ -759,11 +759,11 @@ fun KociSwiat(db: CatDatabase) {
                                 CatPhoto(cat.photoPath, Modifier.size(52.dp))
                                 Spacer(Modifier.width(10.dp))
                                 Text(cat.name, modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold)
-                                Button(onClick = { reminderCat = cat }, colors = ButtonDefaults.buttonColors(containerColor = Orange, contentColor = Color.Black)) { Text("Dodaj termin") }
+                                Button(onClick = { reminderCat = cat }, colors = ButtonDefaults.buttonColors(containerColor = Orange, contentColor = Color.Black)) { Text(tr("Dodaj termin")) }
                             }
                         }
                     }
-                    item { Text("Zapisane terminy", color = Orange, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium) }
+                    item { Text(tr("Zapisane terminy"), color = Orange, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium) }
                     items(reminders, key = { "reminder-" + it.id }) { r ->
                         Card(colors = CardDefaults.cardColors(containerColor = CardBg), shape = RoundedCornerShape(16.dp)) {
                             Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -773,7 +773,7 @@ fun KociSwiat(db: CatDatabase) {
                                     Text(r.date + " • " + r.time, color = Orange)
                                     Text("Powiadomienie: " + reminderLeadLabel(r.leadMinutes), color = Muted, style = MaterialTheme.typography.labelSmall)
                                 }
-                                TextButton(onClick = { db.deleteReminder(r.id); reminders = db.reminders() }) { Text("Usuń", color = Orange) }
+                                TextButton(onClick = { db.deleteReminder(r.id); reminders = db.reminders() }) { Text(tr("Usuń"), color = Orange) }
                             }
                         }
                     }
@@ -790,7 +790,7 @@ fun KociSwiat(db: CatDatabase) {
                 "Rasy" -> {
                     item {
                         OutlinedTextField(value = breedSearch, onValueChange = { breedSearch = it },
-                            modifier = Modifier.fillMaxWidth(), label = { Text("Szukaj rasy") }, singleLine = true)
+                            modifier = Modifier.fillMaxWidth(), label = { Text(tr("Szukaj rasy")) }, singleLine = true)
                     }
                     items(breedList.filter { it.name.contains(breedSearch, ignoreCase = true) && appContext.resources.getIdentifier(it.imageName, "drawable", appContext.packageName) != 0 }) { breed ->
                         Card(onClick = { expandedBreed = if (expandedBreed == breed.name) null else breed.name },
@@ -801,8 +801,8 @@ fun KociSwiat(db: CatDatabase) {
                                 Text(breed.name, fontWeight = FontWeight.Bold, color = MainText, style = MaterialTheme.typography.titleMedium)
                                 if (expandedBreed == breed.name) {
                                     Text(breed.description, color = Muted, style = MaterialTheme.typography.bodyMedium)
-                                    Text("Zwiń opis  ˄", color = Orange, style = MaterialTheme.typography.labelMedium)
-                                } else Text("Zobacz pełny opis  ›", color = Orange, style = MaterialTheme.typography.labelMedium)
+                                    Text(tr("Zwiń opis  ˄"), color = Orange, style = MaterialTheme.typography.labelMedium)
+                                } else Text(tr("Zobacz pełny opis  ›"), color = Orange, style = MaterialTheme.typography.labelMedium)
                             }
                         }
                     }
@@ -904,14 +904,14 @@ private fun AboutDialog(onDismiss: () -> Unit) {
         title = { Text(tr("Koci Świat")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                Text("Twój pomocnik w codziennej opiece nad kotem.")
+                Text(tr("Twój pomocnik w codziennej opiece nad kotem."))
                 Divider()
-                Text("Twórca", color = Muted, style = MaterialTheme.typography.labelMedium)
+                Text(tr("Twórca"), color = Muted, style = MaterialTheme.typography.labelMedium)
                 Text("Tomasz Zwierzchowski", fontWeight = FontWeight.Bold, color = Orange,
                     style = MaterialTheme.typography.titleMedium)
-                Text("Wersja aplikacji 1.0", color = Muted)
-                Text("Aplikacja pomaga prowadzić profile kotów, zapisywać wagę, karmienie i informacje o zdrowiu oraz korzystać z katalogu ras.")
-                Text("Dane kotów są przechowywane lokalnie na urządzeniu.", color = Muted,
+                Text(tr("Wersja aplikacji 1.0"), color = Muted)
+                Text(tr("Aplikacja pomaga prowadzić profile kotów, zapisywać wagę, karmienie i informacje o zdrowiu oraz korzystać z katalogu ras."))
+                Text(tr("Dane kotów są przechowywane lokalnie na urządzeniu."), color = Muted,
                     style = MaterialTheme.typography.bodySmall)
             }
         },
@@ -936,7 +936,7 @@ private fun ReminderDialog(cat: Cat, onDismiss: () -> Unit, onSave: (String, Str
         title = { Text(tr("Nowy termin – ") + cat.name) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                Text("Rodzaj przypomnienia", fontWeight = FontWeight.Bold)
+                Text(tr("Rodzaj przypomnienia"), fontWeight = FontWeight.Bold)
                 Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     listOf(
                         listOf("Szczepienie", "Wizyta u weterynarza"),
@@ -951,17 +951,17 @@ private fun ReminderDialog(cat: Cat, onDismiss: () -> Unit, onSave: (String, Str
                     }
                 }
                 OutlinedTextField(value = title, onValueChange = { title = it },
-                    label = { Text("Opis terminu") }, placeholder = { Text(when (kind) { "Podanie leku" -> "Np. podać 1 tabletkę"; "Wizyta u groomera" -> "Np. strzyżenie i czesanie"; "Wizyta u weterynarza" -> "Np. kontrola zdrowia"; else -> "Np. szczepienie przypominające" }) },
+                    label = { Text(tr("Opis terminu")) }, placeholder = { Text(when (kind) { "Podanie leku" -> "Np. podać 1 tabletkę"; "Wizyta u groomera" -> "Np. strzyżenie i czesanie"; "Wizyta u weterynarza" -> "Np. kontrola zdrowia"; else -> "Np. szczepienie przypominające" }) },
                     singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(
                     value = date, onValueChange = {}, readOnly = true,
-                    label = { Text(if (kind == "Podanie leku") "Data podania leku" else "Data terminu") }, placeholder = { Text("Wybierz dzień z kalendarza") },
+                    label = { Text(if (kind == "Podanie leku") "Data podania leku" else "Data terminu") }, placeholder = { Text(tr("Wybierz dzień z kalendarza")) },
                     trailingIcon = { IconButton(onClick = { datePickerOpen = true }) { Icon(Icons.Filled.History, contentDescription = "Otwórz kalendarz", tint = Orange) } },
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(value = time, onValueChange = { input -> time = input.filter { it.isDigit() || it == ':' }.take(5) },
-                    label = { Text("Godzina") }, placeholder = { Text("10:00") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                Text("Kiedy przypomnieć?", fontWeight = FontWeight.Bold)
+                    label = { Text(tr("Godzina")) }, placeholder = { Text("10:00") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Text(tr("Kiedy przypomnieć?"), fontWeight = FontWeight.Bold)
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     listOf("Tydzień wcześniej" to 10080, "Dzień wcześniej" to 1440, "Godzinę wcześniej" to 60, "W chwili terminu" to 0).forEach { (label, minutes) ->
                         Row(verticalAlignment = Alignment.CenterVertically,
@@ -971,14 +971,14 @@ private fun ReminderDialog(cat: Cat, onDismiss: () -> Unit, onSave: (String, Str
                         }
                     }
                 }
-                Text("Włącz powiadomienia aplikacji w telefonie, aby otrzymywać przypomnienia.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                Text(tr("Włącz powiadomienia aplikacji w telefonie, aby otrzymywać przypomnienia."), color = Muted, style = MaterialTheme.typography.bodySmall)
             }
         },
         confirmButton = {
             TextButton(enabled = title.isNotBlank() && date.matches(Regex("\\d{4}-\\d{2}-\\d{2}")) && time.matches(Regex("\\d{2}:\\d{2}")),
-                onClick = { onSave(kind, title.trim(), date, time, lead) }) { Text("Zapisz termin") }
+                onClick = { onSave(kind, title.trim(), date, time, lead) }) { Text(tr("Zapisz termin")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Anuluj") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Anuluj")) } }
     )
     if (datePickerOpen) {
         DatePickerDialog(
@@ -989,9 +989,9 @@ private fun ReminderDialog(cat: Cat, onDismiss: () -> Unit, onSave: (String, Str
                         date = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }.format(java.util.Date(millis))
                     }
                     datePickerOpen = false
-                }) { Text("Wybierz", color = Orange) }
+                }) { Text(tr("Wybierz"), color = Orange) }
             },
-            dismissButton = { TextButton(onClick = { datePickerOpen = false }) { Text("Anuluj") } }
+            dismissButton = { TextButton(onClick = { datePickerOpen = false }) { Text(tr("Anuluj")) } }
         ) { DatePicker(state = datePickerState, showModeToggle = false) }
     }
 }
@@ -1038,7 +1038,7 @@ private fun WeightChart(values: List<WeightMeasurement>) {
     val high = values.maxOf { it.value } + 0.2f
     val range = (high - low).coerceAtLeast(0.2f)
     Column(Modifier.fillMaxWidth().background(CardBg, RoundedCornerShape(14.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text("Masa ciała", color = MainText, fontWeight = FontWeight.SemiBold)
+        Text(tr("Masa ciała"), color = MainText, fontWeight = FontWeight.SemiBold)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.width(48.dp)) {
                 Text(String.format(Locale.getDefault(), "%.1f kg", high), color = Muted, style = MaterialTheme.typography.labelSmall)
@@ -1130,26 +1130,26 @@ fun AddCatDialog(onDismiss: () -> Unit, onSave: (String,String,String,String) ->
         shape = RoundedCornerShape(28.dp), containerColor = CardBg,
         titleContentColor = Orange, textContentColor = MainText, tonalElevation = 12.dp,
         onDismissRequest = onDismiss,
-        title = { Text("Dodaj swojego kota") },
+        title = { Text(tr("Dodaj swojego kota")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Podstawowe informacje", color = Orange, fontWeight = FontWeight.Bold)
-                OutlinedTextField(name,{name=it},label={Text("Jak ma na imię? *")},placeholder={Text("Np. Miś")},singleLine=true, modifier=Modifier.fillMaxWidth())
-                OutlinedTextField(breed,{breed=it},label={Text("Rasa kota")},placeholder={Text("Np. Maine Coon lub dachowiec")},singleLine=true, modifier=Modifier.fillMaxWidth())
+                Text(tr("Podstawowe informacje"), color = Orange, fontWeight = FontWeight.Bold)
+                OutlinedTextField(name,{name=it},label={Text(tr("Jak ma na imię? *"))},placeholder={Text(tr("Np. Miś"))},singleLine=true, modifier=Modifier.fillMaxWidth())
+                OutlinedTextField(breed,{breed=it},label={Text(tr("Rasa kota"))},placeholder={Text(tr("Np. Maine Coon lub dachowiec"))},singleLine=true, modifier=Modifier.fillMaxWidth())
                 OutlinedTextField(
                     birth, onValueChange = {}, readOnly = true,
-                    label = { Text("Data urodzenia") }, placeholder = { Text("Wybierz datę z kalendarza") },
+                    label = { Text(tr("Data urodzenia")) }, placeholder = { Text(tr("Wybierz datę z kalendarza")) },
                     trailingIcon = { IconButton(onClick = { birthPickerOpen = true }) { Icon(Icons.Filled.History, contentDescription = "Wybierz datę", tint = Orange) } },
                     modifier = Modifier.fillMaxWidth()
                 )
-                Text("Poznajmy Twojego kota", color = Orange, fontWeight = FontWeight.Bold)
-                OutlinedTextField(notes,{notes=it},label={Text("Opis, charakter i ulubione rzeczy")},
-                    placeholder={Text("Jaki ma charakter? Co lubi? Na co uważać?")},
+                Text(tr("Poznajmy Twojego kota"), color = Orange, fontWeight = FontWeight.Bold)
+                OutlinedTextField(notes,{notes=it},label={Text(tr("Opis, charakter i ulubione rzeczy"))},
+                    placeholder={Text(tr("Jaki ma charakter? Co lubi? Na co uważać?"))},
                     minLines=3, modifier=Modifier.fillMaxWidth())
             }
         },
-        confirmButton = { TextButton(enabled=name.isNotBlank(),onClick={onSave(name.trim(),breed,birth,notes)}) { Text("Zapisz") } },
-        dismissButton = { TextButton(onClick=onDismiss) { Text("Anuluj") } }
+        confirmButton = { TextButton(enabled=name.isNotBlank(),onClick={onSave(name.trim(),breed,birth,notes)}) { Text(tr("Zapisz")) } },
+        dismissButton = { TextButton(onClick=onDismiss) { Text(tr("Anuluj")) } }
     )
     if (birthPickerOpen) {
         DatePickerDialog(
@@ -1160,9 +1160,9 @@ fun AddCatDialog(onDismiss: () -> Unit, onSave: (String,String,String,String) ->
                         birth = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }.format(java.util.Date(millis))
                     }
                     birthPickerOpen = false
-                }) { Text("Wybierz", color = Orange) }
+                }) { Text(tr("Wybierz"), color = Orange) }
             },
-            dismissButton = { TextButton(onClick = { birthPickerOpen = false }) { Text("Anuluj") } }
+            dismissButton = { TextButton(onClick = { birthPickerOpen = false }) { Text(tr("Anuluj")) } }
         ) { DatePicker(state = birthPickerState, showModeToggle = false) }
     }
 }
@@ -1176,9 +1176,9 @@ fun EntryDialog(onDismiss: () -> Unit, onSave: (String,String) -> Unit) {
         titleContentColor = Orange,
         textContentColor = MainText,
         tonalElevation = 12.dp,
-        onDismissRequest=onDismiss,title={Text("Nowy wpis")},text={
+        onDismissRequest=onDismiss,title={Text(tr("Nowy wpis"))},text={
         Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
-            Text("Wybierz kategorię", color = Orange, fontWeight = FontWeight.Bold)
+            Text(tr("Wybierz kategorię"), color = Orange, fontWeight = FontWeight.Bold)
             Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 listOf("Waga","Karmienie","Zdrowie").forEach { label ->
                     Row(
@@ -1195,6 +1195,6 @@ fun EntryDialog(onDismiss: () -> Unit, onSave: (String,String) -> Unit) {
             }
             OutlinedTextField(value,{value=it},label={Text(if(kind=="Waga") "Waga (np. 4,2 kg)" else "Opis wpisu")})
         }
-    },confirmButton={TextButton(enabled=value.isNotBlank(),onClick={onSave(kind,value.trim())}){Text("Zapisz")}},
-        dismissButton={TextButton(onClick=onDismiss){Text("Anuluj")}})
+    },confirmButton={TextButton(enabled=value.isNotBlank(),onClick={onSave(kind,value.trim())}){Text(tr("Zapisz"))}},
+        dismissButton={TextButton(onClick=onDismiss){Text(tr("Anuluj"))}})
 }

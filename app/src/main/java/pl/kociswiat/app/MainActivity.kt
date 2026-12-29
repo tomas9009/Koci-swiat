@@ -418,7 +418,7 @@ fun KociSwiat(db: CatDatabase) {
                                         Text(cat.name, color = MainText,
                                             fontWeight = FontWeight.Bold,
                                             style = MaterialTheme.typography.headlineSmall)
-                                        HorizontalDivider(color = Orange.copy(alpha = 0.25f))
+                                        Divider(color = Orange.copy(alpha = 0.25f))
                                         Text("PODSTAWOWE INFORMACJE", color = Orange,
                                             style = MaterialTheme.typography.labelMedium,
                                             fontWeight = FontWeight.Bold)
@@ -470,7 +470,7 @@ fun KociSwiat(db: CatDatabase) {
                                         ) { Text("Dodaj wpis") }
                                     }
 
-                                    HorizontalDivider(color = Muted.copy(alpha = 0.22f))
+                                    Divider(color = Muted.copy(alpha = 0.22f))
                                     Text("Historia", color = MainText,
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold)
@@ -921,6 +921,18 @@ private fun Tile(title: String, value: String, emoji: String, modifier: Modifier
 }
 
 @Composable
+private fun ProfileInfoRow(label: String, value: String) {
+    Column(
+        Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        Text(label, color = Muted, style = MaterialTheme.typography.labelMedium)
+        Text(value, color = MainText, style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.Medium)
+    }
+}
+
+@Composable
 private fun InfoCard(title: String, body: String) {
     Card(colors = CardDefaults.cardColors(containerColor = CardBg), shape = RoundedCornerShape(18.dp)) {
         Column(Modifier.padding(17.dp)) { Text(title, color = Orange, fontWeight = FontWeight.Bold); Spacer(Modifier.height(7.dp)); Text(body, color = Muted) }
@@ -958,53 +970,3 @@ fun AddCatDialog(onDismiss: () -> Unit, onSave: (String,String,String,String) ->
                     minLines=3, modifier=Modifier.fillMaxWidth())
             }
         },
-        confirmButton = { TextButton(enabled=name.isNotBlank(),onClick={onSave(name.trim(),breed,birth,notes)}) { Text("Zapisz") } },
-        dismissButton = { TextButton(onClick=onDismiss) { Text("Anuluj") } }
-    )
-    if (birthPickerOpen) {
-        DatePickerDialog(
-            onDismissRequest = { birthPickerOpen = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    birthPickerState.selectedDateMillis?.let { millis ->
-                        birth = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }.format(java.util.Date(millis))
-                    }
-                    birthPickerOpen = false
-                }) { Text("Wybierz", color = Orange) }
-            },
-            dismissButton = { TextButton(onClick = { birthPickerOpen = false }) { Text("Anuluj") } }
-        ) { DatePicker(state = birthPickerState, showModeToggle = false) }
-    }
-}
-
-@Composable
-fun EntryDialog(onDismiss: () -> Unit, onSave: (String,String) -> Unit) {
-    var kind by remember { mutableStateOf("Waga") }; var value by remember { mutableStateOf("") }
-    AlertDialog(
-        shape = RoundedCornerShape(28.dp),
-        containerColor = CardBg,
-        titleContentColor = Orange,
-        textContentColor = MainText,
-        tonalElevation = 12.dp,
-        onDismissRequest=onDismiss,title={Text("Nowy wpis")},text={
-        Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
-            Text("Wybierz kategorię", color = Orange, fontWeight = FontWeight.Bold)
-            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                listOf("Waga","Karmienie","Zdrowie").forEach { label ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth()
-                            .background(if (kind == label) Orange.copy(alpha = 0.12f) else CardBg, RoundedCornerShape(13.dp))
-                            .padding(horizontal = 9.dp, vertical = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        RadioButton(selected = kind == label, onClick = { kind = label })
-                        Text(label, color = if (kind == label) Orange else MainText,
-                            fontWeight = if (kind == label) FontWeight.Bold else FontWeight.Normal)
-                    }
-                }
-            }
-            OutlinedTextField(value,{value=it},label={Text(if(kind=="Waga") "Waga (np. 4,2 kg)" else "Opis wpisu")})
-        }
-    },confirmButton={TextButton(enabled=value.isNotBlank(),onClick={onSave(kind,value.trim())}){Text("Zapisz")}},
-        dismissButton={TextButton(onClick=onDismiss){Text("Anuluj")}})
-}

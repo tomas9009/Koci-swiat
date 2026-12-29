@@ -435,7 +435,7 @@ fun KociSwiat(db: CatDatabase) {
                 "Waga" -> {
                     if (cats.isEmpty()) item { InfoCard("Dodaj kota", "Utwórz profil, aby zapisywać pomiary wagi.") }
                     items(cats, key = { "weight-${it.id}" }) { cat ->
-                        val weights = db.weightHistory(cat.id)
+                        val weights = db.weightMeasurements(cat.id)
                         Card(colors = CardDefaults.cardColors(containerColor = CardBg), shape = RoundedCornerShape(18.dp)) {
                             Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {

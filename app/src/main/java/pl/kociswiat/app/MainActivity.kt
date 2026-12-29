@@ -435,6 +435,46 @@ private fun AboutDialog(onDismiss: () -> Unit) {
 }
 
 @Composable
+private fun ReminderDialog(cat: Cat, onDismiss: () -> Unit, onSave: (String, String, String, String, Int) -> Unit) {
+    var kind by remember { mutableStateOf("Szczepienie") }
+    var title by remember { mutableStateOf("") }
+    var date by remember { mutableStateOf("") }
+    var time by remember { mutableStateOf("10:00") }
+    var lead by remember { mutableStateOf(1440) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Nowy termin – " + cat.name) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Text("Rodzaj terminu", fontWeight = FontWeight.Bold)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("Szczepienie", "Wizyta u weterynarza").forEach { option ->
+                        FilterChip(selected = kind == option, onClick = { kind = option }, label = { Text(option) })
+                    }
+                }
+                OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Opis (np. szczepienie przeciw wściekliźnie)") }, singleLine = true)
+                OutlinedTextField(value = date, onValueChange = { date = it }, label = { Text("Data (RRRR-MM-DD)") }, placeholder = { Text("2027-03-15") }, singleLine = true)
+                OutlinedTextField(value = time, onValueChange = { time = it }, label = { Text("Godzina (GG:MM)") }, placeholder = { Text("10:00") }, singleLine = true)
+                Text("Powiadom mnie", fontWeight = FontWeight.Bold)
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    listOf("Tydzień wcześniej" to 10080, "Dzień wcześniej" to 1440, "Godzinę wcześniej" to 60, "W chwili terminu" to 0).forEach { (label, minutes) ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            RadioButton(selected = lead == minutes, onClick = { lead = minutes })
+                            Text(label)
+                        }
+                    }
+                }
+                Text("Włącz powiadomienia aplikacji w telefonie, aby otrzymywać przypomnienia.", color = Muted, style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = title.isNotBlank() && date.matches(Regex("\\d{4}-\\d{2}-\\d{2}")) && time.matches(Regex("\\d{2}:\\d{2}")), onClick = { onSave(kind, title.trim(), date, time, lead) }) { Text("Zapisz termin") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Anuluj") } }
+    )
+}
+
+@Composable
 private fun BreedPhoto(imageName: String, modifier: Modifier = Modifier) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val resId = remember(imageName) { context.resources.getIdentifier(imageName, "drawable", context.packageName) }

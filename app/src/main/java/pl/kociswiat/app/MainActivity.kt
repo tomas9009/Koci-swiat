@@ -335,17 +335,21 @@ fun KociSwiat(db: CatDatabase) {
                     "Historia" -> "Historia"; else -> "Rasy kotów"
                 }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) }
             }
-            item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Tile("MOJE KOTY", cats.size.toString(), "🐾", Modifier.weight(1f))
-                Tile("Z WAGĄ", cats.count { it.weight.isNotBlank() }.toString(), "⚖️", Modifier.weight(1f))
-                Tile("OFFLINE", "TAK", "📱", Modifier.weight(1f))
-            } }
-            item { Text(when(tab) {
-                "Koty" -> "Twoje koty"; "Opieka" -> "Centrum opieki"
-                "Historia" -> "Historia"; else -> "Katalog ras kotów"
-            }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) }
+            if (tab != "Start") {
+                item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Tile("MOJE KOTY", cats.size.toString(), "🐾", Modifier.weight(1f))
+                    Tile("Z WAGĄ", cats.count { it.weight.isNotBlank() }.toString(), "⚖️", Modifier.weight(1f))
+                    Tile("OFFLINE", "TAK", "📱", Modifier.weight(1f))
+                } }
+                item { Text(when(tab) {
+                    "Koty" -> "Twoje koty"; "Opieka" -> "Centrum opieki"
+                    "Historia" -> "Historia"; "Rasy" -> "Katalog ras kotów"
+                    else -> tab
+                }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) }
+            }
 
             when (tab) {
+                "Start" -> { }
                 "Koty" -> {
                     if (cats.isEmpty()) item { InfoCard("Nie masz jeszcze kotów", "Naciśnij +, aby dodać pierwszego mruczka.") }
                     items(cats, key = { it.id }) { cat ->
@@ -502,7 +506,7 @@ fun KociSwiat(db: CatDatabase) {
                         }
                     }
                 }
-                else -> {
+                "Rasy" -> {
                     item {
                         OutlinedTextField(value = breedSearch, onValueChange = { breedSearch = it },
                             modifier = Modifier.fillMaxWidth(), label = { Text("Szukaj rasy") }, singleLine = true)

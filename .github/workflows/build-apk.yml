@@ -15,6 +15,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Add supplied title-screen cat photo
+        run: |
+          mkdir -p app/src/main/res/drawable-nodpi
+          curl -fL "https://cdn1.suno.ai/image_01a2c2f1-e77e-7a11-be37-d87d5d03cf6f.jpeg" -o app/src/main/res/drawable-nodpi/start_hero.jpg
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

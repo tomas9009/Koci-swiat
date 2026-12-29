@@ -57,6 +57,18 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.platform.LocalDensity
 
 private var activeTheme by mutableStateOf("Ciemny")
+private var activeLanguage by mutableStateOf("pl")
+private val appLanguages = listOf("pl" to "Polski", "en" to "English", "de" to "Deutsch", "es" to "Español", "pt" to "Português", "it" to "Italiano", "fr" to "Français", "nl" to "Nederlands", "sv" to "Svenska", "fi" to "Suomi", "da" to "Dansk", "el" to "Ελληνικά", "cs" to "Čeština", "sk" to "Slovenčina", "hu" to "Magyar", "ro" to "Română", "bg" to "Български", "hr" to "Hrvatski", "sl" to "Slovenščina", "lt" to "Lietuvių", "lv" to "Latviešu", "et" to "Eesti", "mt" to "Malti", "ga" to "Gaeilge")
+private val translations = mapOf(
+"en" to mapOf("Ustawienia aplikacji" to "App settings", "Język aplikacji" to "App language", "Motyw" to "Theme", "Wielkość czcionki" to "Font size", "O aplikacji" to "About", "Gotowe" to "Done", "Zamknij" to "Close", "Ciemny" to "Dark", "Jasny" to "Light", "Pomarańczowy" to "Orange", "Mała" to "Small", "Normalna" to "Normal", "Duża" to "Large", "Moje koty" to "My cats", "Karmienie" to "Feeding", "Waga" to "Weight", "Zdrowie" to "Health", "Przypomnienia" to "Reminders", "Rasy kotów" to "Cat breeds", "Dodaj kota" to "Add a cat", "Zapisz" to "Save", "Anuluj" to "Cancel", "Usuń" to "Delete", "Historia" to "History", "Dodaj wpis" to "Add entry", "Dodaj pomiar" to "Add measurement", "Zmień zdjęcie" to "Change photo", "Szukaj rasy" to "Search breeds", "Dodaj swojego kota" to "Add your cat", "Podstawowe informacje" to "Basic information", "Rasa kota" to "Cat breed", "Data urodzenia" to "Date of birth", "Dodaj notatkę" to "Add note", "Dodaj termin" to "Add reminder", "Zapisane terminy" to "Saved reminders", "Rodzaj terminu" to "Reminder type", "Opis terminu" to "Reminder details", "Data wizyty" to "Appointment date", "Godzina" to "Time", "Zapisz termin" to "Save reminder", "Wybierz" to "Select", "Masa ciała" to "Body weight"),
+"de" to mapOf("Ustawienia aplikacji" to "App-Einstellungen", "Język aplikacji" to "App-Sprache", "Motyw" to "Design", "Wielkość czcionki" to "Schriftgröße", "O aplikacji" to "Über die App", "Gotowe" to "Fertig", "Zamknij" to "Schließen", "Ciemny" to "Dunkel", "Jasny" to "Hell", "Pomarańczowy" to "Orange", "Moje koty" to "Meine Katzen", "Karmienie" to "Fütterung", "Waga" to "Gewicht", "Zdrowie" to "Gesundheit", "Przypomnienia" to "Erinnerungen", "Rasy kotów" to "Katzenrassen", "Dodaj kota" to "Katze hinzufügen", "Zapisz" to "Speichern", "Anuluj" to "Abbrechen", "Usuń" to "Löschen", "Historia" to "Verlauf", "Dodaj wpis" to "Eintrag hinzufügen", "Dodaj pomiar" to "Messung hinzufügen", "Szukaj rasy" to "Rasse suchen", "Podstawowe informacje" to "Grundlegende Informationen", "Rasa kota" to "Katzenrasse", "Data urodzenia" to "Geburtsdatum", "Dodaj notatkę" to "Notiz hinzufügen", "Dodaj termin" to "Erinnerung hinzufügen", "Zapisane terminy" to "Gespeicherte Erinnerungen", "Rodzaj terminu" to "Art der Erinnerung", "Opis terminu" to "Details zur Erinnerung", "Data wizyty" to "Termindatum", "Godzina" to "Uhrzeit", "Zapisz termin" to "Erinnerung speichern", "Wybierz" to "Auswählen", "Masa ciała" to "Körpergewicht"),
+"es" to mapOf("Ustawienia aplikacji" to "Ajustes de la aplicación", "Język aplikacji" to "Idioma de la aplicación", "Motyw" to "Tema", "Wielkość czcionki" to "Tamaño de letra", "O aplikacji" to "Acerca de", "Gotowe" to "Listo", "Zamknij" to "Cerrar", "Ciemny" to "Oscuro", "Jasny" to "Claro", "Pomarańczowy" to "Naranja", "Moje koty" to "Mis gatos", "Karmienie" to "Alimentación", "Waga" to "Peso", "Zdrowie" to "Salud", "Przypomnienia" to "Recordatorios", "Rasy kotów" to "Razas de gatos", "Dodaj kota" to "Añadir gato", "Zapisz" to "Guardar", "Anuluj" to "Cancelar", "Usuń" to "Eliminar", "Historia" to "Historial", "Dodaj wpis" to "Añadir registro", "Dodaj pomiar" to "Añadir medición", "Szukaj rasy" to "Buscar raza", "Podstawowe informacje" to "Información básica", "Rasa kota" to "Raza del gato", "Data urodzenia" to "Fecha de nacimiento", "Dodaj notatkę" to "Añadir nota", "Dodaj termin" to "Añadir recordatorio", "Zapisane terminy" to "Recordatorios guardados", "Rodzaj terminu" to "Tipo de recordatorio", "Opis terminu" to "Detalles del recordatorio", "Data wizyty" to "Fecha de la cita", "Godzina" to "Hora", "Zapisz termin" to "Guardar recordatorio", "Wybierz" to "Seleccionar", "Masa ciała" to "Peso corporal"),
+"pt" to mapOf("Ustawienia aplikacji" to "Definições da aplicação", "Język aplikacji" to "Idioma da aplicação", "Motyw" to "Tema", "Wielkość czcionki" to "Tamanho da letra", "O aplikacji" to "Sobre a aplicação", "Gotowe" to "Concluído", "Zamknij" to "Fechar", "Ciemny" to "Escuro", "Jasny" to "Claro", "Pomarańczowy" to "Laranja", "Moje koty" to "Os meus gatos", "Karmienie" to "Alimentação", "Waga" to "Peso", "Zdrowie" to "Saúde", "Przypomnienia" to "Lembretes", "Rasy kotów" to "Raças de gatos", "Dodaj kota" to "Adicionar gato", "Zapisz" to "Guardar", "Anuluj" to "Cancelar", "Usuń" to "Eliminar", "Historia" to "Histórico", "Dodaj wpis" to "Adicionar registo", "Dodaj pomiar" to "Adicionar medição", "Szukaj rasy" to "Pesquisar raça", "Podstawowe informacje" to "Informações básicas", "Rasa kota" to "Raça do gato", "Data urodzenia" to "Data de nascimento", "Dodaj notatkę" to "Adicionar nota", "Dodaj termin" to "Adicionar lembrete", "Zapisane terminy" to "Lembretes guardados", "Rodzaj terminu" to "Tipo de lembrete", "Opis terminu" to "Detalhes do lembrete", "Data wizyty" to "Data da consulta", "Godzina" to "Hora", "Zapisz termin" to "Guardar lembrete", "Wybierz" to "Selecionar", "Masa ciała" to "Peso corporal"),
+"it" to mapOf("Ustawienia aplikacji" to "Impostazioni dell'app", "Język aplikacji" to "Lingua dell'app", "Motyw" to "Tema", "Wielkość czcionki" to "Dimensione del testo", "O aplikacji" to "Informazioni sull'app", "Gotowe" to "Fatto", "Zamknij" to "Chiudi", "Ciemny" to "Scuro", "Jasny" to "Chiaro", "Pomarańczowy" to "Arancione", "Moje koty" to "I miei gatti", "Karmienie" to "Alimentazione", "Waga" to "Peso", "Zdrowie" to "Salute", "Przypomnienia" to "Promemoria", "Rasy kotów" to "Razze feline", "Dodaj kota" to "Aggiungi gatto", "Zapisz" to "Salva", "Anuluj" to "Annulla", "Usuń" to "Elimina", "Historia" to "Cronologia", "Dodaj wpis" to "Aggiungi voce", "Dodaj pomiar" to "Aggiungi misurazione", "Szukaj rasy" to "Cerca una razza", "Podstawowe informacje" to "Informazioni di base", "Rasa kota" to "Razza del gatto", "Data urodzenia" to "Data di nascita", "Dodaj notatkę" to "Aggiungi nota", "Dodaj termin" to "Aggiungi promemoria", "Zapisane terminy" to "Promemoria salvati", "Rodzaj terminu" to "Tipo di promemoria", "Opis terminu" to "Dettagli del promemoria", "Data wizyty" to "Data dell'appuntamento", "Godzina" to "Ora", "Zapisz termin" to "Salva promemoria", "Wybierz" to "Seleziona", "Masa ciała" to "Peso corporeo"),
+"fr" to mapOf("Ustawienia aplikacji" to "Paramètres de l’application", "Język aplikacji" to "Langue de l’application", "Motyw" to "Thème", "Wielkość czcionki" to "Taille du texte", "O aplikacji" to "À propos", "Gotowe" to "Terminé", "Zamknij" to "Fermer", "Ciemny" to "Sombre", "Jasny" to "Clair", "Pomarańczowy" to "Orange", "Moje koty" to "Mes chats", "Karmienie" to "Alimentation", "Waga" to "Poids", "Zdrowie" to "Santé", "Przypomnienia" to "Rappels", "Rasy kotów" to "Races de chats", "Dodaj kota" to "Ajouter un chat", "Zapisz" to "Enregistrer", "Anuluj" to "Annuler", "Usuń" to "Supprimer", "Historia" to "Historique", "Dodaj wpis" to "Ajouter une entrée", "Dodaj pomiar" to "Ajouter une mesure", "Szukaj rasy" to "Rechercher une race", "Podstawowe informacje" to "Informations de base", "Rasa kota" to "Race du chat", "Data urodzenia" to "Date de naissance", "Dodaj notatkę" to "Ajouter une note", "Dodaj termin" to "Ajouter un rappel", "Zapisane terminy" to "Rappels enregistrés", "Rodzaj terminu" to "Type de rappel", "Opis terminu" to "Détails du rappel", "Data wizyty" to "Date du rendez-vous", "Godzina" to "Heure", "Zapisz termin" to "Enregistrer le rappel", "Wybierz" to "Choisir", "Masa ciała" to "Poids corporel")
+)
+private fun tr(value: String): String = translations[activeLanguage]?.get(value) ?: value
+
 private var activeFontScale by mutableStateOf(1f)
 private val Bg: Color get() = when (activeTheme) { "Jasny" -> Color(0xFFF4F0E8); "Pomarańczowy" -> Color(0xFF24160F); else -> Color(0xFF101010) }
 private val CardBg: Color get() = when (activeTheme) { "Jasny" -> Color(0xFFFFFFFF); "Pomarańczowy" -> Color(0xFF3A2418); else -> Color(0xFF202020) }
@@ -70,6 +82,7 @@ class MainActivity : ComponentActivity() {
         val db = CatDatabase(this)
         activeTheme = db.loadTheme()
         activeFontScale = db.loadFontScale()
+        activeLanguage = getSharedPreferences("koci_swiat_settings", Context.MODE_PRIVATE).getString("app_language", "pl") ?: "pl"
         setContent {
             CompositionLocalProvider(LocalDensity provides Density(density = LocalDensity.current.density, fontScale = activeFontScale)) {
                 val scheme = if (activeTheme == "Jasny") lightColorScheme(primary = Orange, secondary = Orange,
@@ -262,8 +275,8 @@ fun KociSwiat(db: CatDatabase) {
                 }
                 Spacer(Modifier.width(10.dp))
                 Column {
-                    Text("Koci Świat", fontWeight = FontWeight.Black)
-                    Text("TWÓJ KOCI PAMIĘTNIK", color = Muted, style = MaterialTheme.typography.labelSmall)
+                    Text(tr("Koci Świat"), fontWeight = FontWeight.Black)
+                    Text(tr("TWÓJ KOCI PAMIĘTNIK"), color = Muted, style = MaterialTheme.typography.labelSmall)
                 }
             } }, actions = {
                 IconButton(onClick = { settingsOpen = true }) { Icon(Icons.Filled.Settings, contentDescription = "Ustawienia", tint = Orange) }
@@ -279,7 +292,7 @@ fun KociSwiat(db: CatDatabase) {
                         selected = tab == destination,
                         onClick = { tab = destination },
                         icon = { Icon(icons[index], contentDescription = labels[index]) },
-                        label = { Text(labels[index], maxLines = 1, style = MaterialTheme.typography.labelSmall) },
+                        label = { Text(tr(labels[index]), maxLines = 1, style = MaterialTheme.typography.labelSmall) },
                         colors = NavigationBarItemDefaults.colors(selectedIconColor = Orange, selectedTextColor = Orange, indicatorColor = Orange.copy(alpha = 0.14f), unselectedIconColor = Muted, unselectedTextColor = Muted)
                     )
                 }
@@ -321,21 +334,21 @@ fun KociSwiat(db: CatDatabase) {
                                 Spacer(Modifier.weight(1f))
                                 IconButton(onClick = { settingsOpen = true }) { Icon(Icons.Filled.Settings, contentDescription = "Ustawienia", tint = Color.White) }
                             }
-                            Text("Twój pomocnik w opiece nad kotem", color = Color.White,
+                            Text(tr("Twój pomocnik w opiece nad kotem"), color = Color.White,
                                 modifier = Modifier.align(Alignment.BottomStart).padding(17.dp),
                                 style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium)
                         }
                         Column(Modifier.fillMaxWidth().padding(top = heroHeight - 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    HomeTile("Moje koty", "🐈", Modifier.weight(1f).height(82.dp)) { tab = "Koty" }
-                                    HomeTile("Karmienie", "🥣", Modifier.weight(1f).height(82.dp)) { tab = "Karmienie" }
-                                    HomeTile("Waga", "⚖️", Modifier.weight(1f).height(82.dp)) { tab = "Waga" }
+                                    HomeTile(tr("Moje koty"), "🐈", Modifier.weight(1f).height(82.dp)) { tab = "Koty" }
+                                    HomeTile(tr("Karmienie"), "🥣", Modifier.weight(1f).height(82.dp)) { tab = "Karmienie" }
+                                    HomeTile(tr("Waga"), "⚖️", Modifier.weight(1f).height(82.dp)) { tab = "Waga" }
                                 }
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    HomeTile("Zdrowie", "💗", Modifier.weight(1f).height(82.dp)) { tab = "Zdrowie" }
-                                    HomeTile("Przypomnienia", "🔔", Modifier.weight(1f).height(82.dp)) { tab = "Przypomnienia" }
-                                    HomeTile("Rasy kotów", "🐾", Modifier.weight(1f).height(82.dp)) { tab = "Rasy" }
+                                    HomeTile(tr("Zdrowie"), "💗", Modifier.weight(1f).height(82.dp)) { tab = "Zdrowie" }
+                                    HomeTile(tr("Przypomnienia"), "🔔", Modifier.weight(1f).height(82.dp)) { tab = "Przypomnienia" }
+                                    HomeTile(tr("Rasy kotów"), "🐾", Modifier.weight(1f).height(82.dp)) { tab = "Rasy" }
                                 }
                             }
 
@@ -654,9 +667,10 @@ fun KociSwiat(db: CatDatabase) {
         }
     }
     if (settingsOpen) SettingsDialog(
-        theme = activeTheme, fontScale = activeFontScale,
+        theme = activeTheme, fontScale = activeFontScale, language = activeLanguage,
         onTheme = { activeTheme = it; db.saveTheme(it) },
         onFontScale = { activeFontScale = it; db.saveFontScale(it) },
+        onLanguage = { activeLanguage = it; appContext.getSharedPreferences("koci_swiat_settings", Context.MODE_PRIVATE).edit().putString("app_language", it).apply() },
         onAbout = { settingsOpen = false; aboutOpen = true },
         onDismiss = { settingsOpen = false }
     )
@@ -678,8 +692,8 @@ fun KociSwiat(db: CatDatabase) {
 
 
 @Composable
-private fun SettingsDialog(theme: String, fontScale: Float, onTheme: (String) -> Unit,
-                           onFontScale: (Float) -> Unit, onAbout: () -> Unit, onDismiss: () -> Unit) {
+private fun SettingsDialog(theme: String, fontScale: Float, language: String, onTheme: (String) -> Unit,
+                           onFontScale: (Float) -> Unit, onLanguage: (String) -> Unit, onAbout: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         shape = RoundedCornerShape(28.dp),
         containerColor = CardBg,
@@ -688,10 +702,10 @@ private fun SettingsDialog(theme: String, fontScale: Float, onTheme: (String) ->
         tonalElevation = 12.dp,
         
         onDismissRequest = onDismiss,
-        title = { Text("Ustawienia aplikacji") },
+        title = { Text(tr("Ustawienia aplikacji")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Motyw", fontWeight = FontWeight.Bold)
+                Text(tr("Motyw"), fontWeight = FontWeight.Bold)
                 Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     listOf("Ciemny", "Jasny", "Pomarańczowy").forEach { option ->
                         Row(
@@ -701,21 +715,32 @@ private fun SettingsDialog(theme: String, fontScale: Float, onTheme: (String) ->
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             RadioButton(selected = theme == option, onClick = { onTheme(option) })
-                            Text(option, color = if (theme == option) Orange else MainText,
+                            Text(tr(option), color = if (theme == option) Orange else MainText,
                                 fontWeight = if (theme == option) FontWeight.SemiBold else FontWeight.Normal)
                         }
                     }
                 }
                 Divider()
-                Text("Wielkość czcionki", fontWeight = FontWeight.Bold)
+                Text(tr("Język aplikacji"), fontWeight = FontWeight.Bold)
+                var languageExpanded by remember { mutableStateOf(false) }
+                ExposedDropdownMenuBox(expanded = languageExpanded, onExpandedChange = { languageExpanded = !languageExpanded }) {
+                    OutlinedTextField(value = appLanguages.firstOrNull { it.first == language }?.second ?: "Polski", onValueChange = {}, readOnly = true,
+                        label = { Text(tr("Język aplikacji")) }, trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = languageExpanded) },
+                        modifier = Modifier.menuAnchor().fillMaxWidth())
+                    ExposedDropdownMenu(expanded = languageExpanded, onDismissRequest = { languageExpanded = false }) {
+                        appLanguages.forEach { (code, name) -> DropdownMenuItem(text = { Text(name) }, onClick = { onLanguage(code); languageExpanded = false }) }
+                    }
+                }
+                Divider()
+                Text(tr("Wielkość czcionki"), fontWeight = FontWeight.Bold)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("Mała" to 0.9f, "Normalna" to 1f, "Duża" to 1.15f).forEach { (label, scale) ->
-                        FilterChip(selected = fontScale == scale, onClick = { onFontScale(scale) }, label = { Text(label) })
+                        FilterChip(selected = fontScale == scale, onClick = { onFontScale(scale) }, label = { Text(tr(label)) })
                     }
                 }
             }
         },
-        confirmButton = { Row(verticalAlignment = Alignment.CenterVertically) { TextButton(onClick = onAbout) { Text("O aplikacji") }; TextButton(onClick = onDismiss) { Text("Gotowe") } } }
+        confirmButton = { Row(verticalAlignment = Alignment.CenterVertically) { TextButton(onClick = onAbout) { Text(tr("O aplikacji")) }; TextButton(onClick = onDismiss) { Text(tr("Gotowe")) } } }
     )
 }
 
@@ -731,7 +756,7 @@ private fun AboutDialog(onDismiss: () -> Unit) {
         
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Filled.Pets, contentDescription = null, tint = Orange) },
-        title = { Text("Koci Świat") },
+        title = { Text(tr("Koci Świat")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 Text("Twój pomocnik w codziennej opiece nad kotem.")
@@ -745,7 +770,7 @@ private fun AboutDialog(onDismiss: () -> Unit) {
                     style = MaterialTheme.typography.bodySmall)
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Zamknij") } }
+        confirmButton = { TextButton(onClick = onDismiss) { Text(tr("Zamknij")) } }
     )
 }
 

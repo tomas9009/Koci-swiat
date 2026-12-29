@@ -175,9 +175,12 @@ with open(os.path.join(ASSETS, "breed_photo_credits.txt"), "w", encoding="utf-8"
     target.write("\n".join(credits))
 
 if missing:
-    raise SystemExit(
-        "Nie zbudowano APK: brak zdjęć z potwierdzoną wolną licencją dla: "
-        + ", ".join(missing)
-        + ". Nie zastępuję ich zdjęciami o nieznanych prawach."
-    )
-print("Gotowe. Zdjęcia ras:", len(used), "— wykaz licencji zapisany w assets.", flush=True)
+    credits.extend([
+        "RASY BEZ ZDJĘCIA",
+        "Dla poniższych ras nie znaleziono w tym przebiegu zdjęcia z potwierdzoną wolną licencją. Aplikacja pokaże neutralny placeholder zamiast zdjęcia o nieznanych prawach:",
+        ", ".join(missing),
+        ""
+    ])
+    with open(os.path.join(ASSETS, "breed_photo_credits.txt"), "w", encoding="utf-8") as target:
+        target.write("\\n".join(credits))
+print("Gotowe. Zdjęcia z potwierdzoną wolną licencją:", len(used), "Brak zdjęcia:", len(missing), flush=True)

@@ -53,7 +53,7 @@ BREEDS={
 "breed_toyger":"Category:Toyger cats"}
 def fetch(url, timeout=60):
  last_error = None
- for attempt in range(7):
+ for attempt in range(2):
   try:
    req = urllib.request.Request(url, headers={"User-Agent":"KociSwiatAndroid/1.0 (https://github.com/tomas9009/Koci-swiat; breed photo attribution included)"})
    with urllib.request.urlopen(req, timeout=timeout) as response:
@@ -86,7 +86,7 @@ for name,cat in BREEDS.items():
    data=api({"action":"query","generator":"search","gsrsearch":query+" cat breed","gsrnamespace":"6","gsrlimit":"30","prop":"imageinfo","iiprop":"url|size|extmetadata","iiurlwidth":"1400"})
    for p in data.get("query",{}).get("pages",{}).values():
     ii=(p.get("imageinfo") or [{}])[0]; title=p.get("title","")
-    if ii.get("thumburl") and re.search(r"\.(jpg|jpeg|png)$",title,re.I) and ii.get("width",0)>=700 and ii.get("height",0)>=500:
+    if title not in used_titles and ii.get("thumburl") and re.search(r"\.(jpg|jpeg|png)$",title,re.I) and ii.get("width",0)>=700 and ii.get("height",0)>=500:
      choices.append((ii.get("width",0)*ii.get("height",0),title,ii))
   if not choices:
    raise RuntimeError("Brak unikalnego zdjęcia dla rasy: "+cat+"; nie używam zdjęć innych ras jako zamienników")

@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.Image
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.platform.LocalDensity
 
@@ -44,7 +45,7 @@ class MainActivity : ComponentActivity() {
         activeTheme = db.loadTheme()
         activeFontScale = db.loadFontScale()
         setContent {
-            CompositionLocalProvider(LocalDensity provides LocalDensity.current.copy(fontScale = activeFontScale)) {
+            CompositionLocalProvider(LocalDensity provides Density(density = LocalDensity.current.density, fontScale = activeFontScale)) {
                 val scheme = if (activeTheme == "Jasny") lightColorScheme(primary = Orange, secondary = Orange,
                     background = Bg, surface = CardBg, onSurface = MainText)
                 else darkColorScheme(primary = Orange, secondary = Orange, background = Bg, surface = CardBg, onSurface = MainText)

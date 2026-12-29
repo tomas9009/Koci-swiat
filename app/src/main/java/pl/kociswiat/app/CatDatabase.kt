@@ -11,6 +11,14 @@ class CatDatabase(private val appContext: Context) : SQLiteOpenHelper(appContext
     fun loadTheme(): String = appContext.getSharedPreferences("koci_swiat_settings", Context.MODE_PRIVATE)
         .getString("theme", "Ciemny") ?: "Ciemny"
 
+    fun loadFontScale(): Float = appContext.getSharedPreferences("koci_swiat_settings", Context.MODE_PRIVATE)
+        .getFloat("font_scale", 1f)
+
+    fun saveFontScale(scale: Float) {
+        appContext.getSharedPreferences("koci_swiat_settings", Context.MODE_PRIVATE)
+            .edit().putFloat("font_scale", scale).apply()
+    }
+
     fun saveTheme(theme: String) {
         appContext.getSharedPreferences("koci_swiat_settings", Context.MODE_PRIVATE)
             .edit().putString("theme", theme).apply()

@@ -388,6 +388,70 @@ fun KociSwiat(db: CatDatabase) {
                         }
                     }
                 }
+                "Karmienie" -> {
+                    if (cats.isEmpty()) item { InfoCard("Dodaj kota", "Utwórz profil kota, aby zapisywać karmienie.") }
+                    items(cats, key = { "feeding-${it.id}" }) { cat ->
+                        val feed = db.history(cat.id).filter { it.startsWith("Karmienie:") }
+                        Card(colors = CardDefaults.cardColors(containerColor = CardBg), shape = RoundedCornerShape(18.dp)) {
+                            Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    CatPhoto(cat.photoPath, Modifier.size(52.dp))
+                                    Spacer(Modifier.width(10.dp))
+                                    Text(cat.name, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                                    Button(onClick = { selected = cat; entry = true }, colors = ButtonDefaults.buttonColors(containerColor = Orange, contentColor = Color.Black)) { Text("Dodaj wpis") }
+                                }
+                                if (feed.isEmpty()) Text("Brak zapisanych karmień", color = Muted)
+                                else feed.take(4).forEach { Text(it, color = Muted) }
+                            }
+                        }
+                    }
+                }
+                "Waga" -> {
+                    if (cats.isEmpty()) item { InfoCard("Dodaj kota", "Utwórz profil, aby zapisywać pomiary wagi.") }
+                    items(cats, key = { "weight-${it.id}" }) { cat ->
+                        val weights = db.weightHistory(cat.id)
+                        Card(colors = CardDefaults.cardColors(containerColor = CardBg), shape = RoundedCornerShape(18.dp)) {
+                            Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    CatPhoto(cat.photoPath, Modifier.size(52.dp))
+                                    Spacer(Modifier.width(10.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text(cat.name, fontWeight = FontWeight.Bold)
+                                        Text(if (cat.weight.isBlank()) "Brak pomiaru" else cat.weight, color = Orange)
+                                    }
+                                    Button(onClick = { selected = cat; entry = true }, colors = ButtonDefaults.buttonColors(containerColor = Orange, contentColor = Color.Black)) { Text("Dodaj pomiar") }
+                                }
+                                if (weights.size > 1) WeightChart(weights)
+                            }
+                        }
+                    }
+                }
+                "Więcej" -> {
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                            MoreTile("Zdrowie", "Notatki zdrowotne i profilaktyka") { tab = "Zdrowie" }
+                            MoreTile("Przypomnienia", "Wizyty u weterynarza i szczepienia") { tab = "Przypomnienia" }
+                            MoreTile("Rasy kotów", "Zdjęcia i opisy ras") { tab = "Rasy" }
+                            MoreTile("Historia", "Wszystkie zapisane wpisy") { tab = "Historia" }
+                            MoreTile("Ustawienia", "Wygląd i wielkość czcionki") { settingsOpen = true }
+                        }
+                    }
+                }
+                "Zdrowie" -> {
+                    item { InfoCard("Zdrowie kota", "Zapisuj informacje o zdrowiu i dodawaj terminy wizyt oraz szczepień.") }
+                    item { Button(onClick = { tab = "Przypomnienia" }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Orange, contentColor = Color.Black)) { Text("Wizyty i szczepienia") } }
+                    items(cats, key = { "health-${it.id}" }) { cat ->
+                        val health = db.history(cat.id).filter { it.startsWith("Zdrowie:") }
+                        Card(colors = CardDefaults.cardColors(containerColor = CardBg)) {
+                            Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                                Text(cat.name, fontWeight = FontWeight.Bold)
+                                if (health.isEmpty()) Text("Brak notatek zdrowotnych", color = Muted)
+                                else health.forEach { Text(it, color = Muted) }
+                                TextButton(onClick = { selected = cat; entry = true }) { Text("Dodaj notatkę", color = Orange) }
+                            }
+                        }
+                    }
+                }
                 "Opieka" -> {
                     item { InfoCard("Codzienna opieka", "Dodawaj pomiary wagi, karmienie i informacje o zdrowiu. Wszystkie wpisy są zapisywane na tym urządzeniu.") }
                     item { Button(onClick = { tab = "Przypomnienia" }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Orange, contentColor = Color.Black)) { Text("Wizyty u weterynarza i szczepienia") } }
@@ -674,6 +738,20 @@ private fun HomeTile(title: String, emoji: String, modifier: Modifier = Modifier
         Column(Modifier.fillMaxSize().padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             Text(emoji, style = MaterialTheme.typography.headlineSmall)
             Text(title, color = MainText, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelMedium)
+        }
+    }
+}
+
+@Composable
+private fun MoreTile(title: String, subtitle: String, onClick: () -> Unit) {
+    Card(onClick = onClick, modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = CardBg),
+        shape = RoundedCornerShape(14.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Orange.copy(alpha = 0.28f))) {
+        Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(title, color = MainText, fontWeight = FontWeight.Bold)
+                Text(subtitle, color = Muted, style = MaterialTheme.typography.bodySmall)
+            }
+            Text("›", color = Orange, style = MaterialTheme.typography.headlineSmall)
         }
     }
 }

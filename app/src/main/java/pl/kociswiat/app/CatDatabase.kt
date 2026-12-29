@@ -7,6 +7,8 @@ import android.database.sqlite.SQLiteOpenHelper
 
 data class Cat(val id: Long, val name: String, val breed: String, val birth: String, val notes: String, val weight: String, val photoPath: String = "")
 
+data class WeightMeasurement(val date: String, val value: Float)
+
 data class CatReminder(val id: Long, val catId: Long, val catName: String, val kind: String, val title: String, val date: String, val time: String, val leadMinutes: Int)
 
 class CatDatabase(private val appContext: Context) : SQLiteOpenHelper(appContext, "koci_swiat.db", null, 3) {
@@ -107,6 +109,17 @@ class CatDatabase(private val appContext: Context) : SQLiteOpenHelper(appContext
             while (c.moveToNext()) {
                 val number = Regex("[0-9]+(?:[,.][0-9]+)?").find(c.getString(0))?.value?.replace(',', '.')?.toFloatOrNull()
                 if (number != null) rows += number
+            }
+        }
+        return rows
+    }
+
+    fun weightMeasurements(catId: Long): List<WeightMeasurement> {
+        val rows = mutableListOf<WeightMeasurement>()
+        readableDatabase.rawQuery("SELECT created_at,value FROM entries WHERE cat_id=? AND kind='Waga' ORDER BY id ASC", arrayOf(catId.toString())).use { c ->
+            while (c.moveToNext()) {
+                val number = Regex("[0-9]+(?:[,.][0-9]+)?").find(c.getString(1))?.value?.replace(',', '.')?.toFloatOrNull()
+                if (number != null) rows += WeightMeasurement(c.getString(0).take(10), number)
             }
         }
         return rows

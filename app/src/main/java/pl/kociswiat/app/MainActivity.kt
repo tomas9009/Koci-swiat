@@ -124,18 +124,6 @@ fun KociSwiat(db: CatDatabase) {
             } }, actions = {
                 IconButton(onClick = { settingsOpen = true }) { Icon(Icons.Filled.Settings, contentDescription = "Ustawienia", tint = Orange) }
             }, colors = TopAppBarDefaults.topAppBarColors(containerColor = Bg, titleContentColor = MainText))
-            Row(Modifier.fillMaxWidth().background(CardBg), horizontalArrangement = Arrangement.SpaceEvenly) {
-                listOf("Koty", "Karmienie", "Waga", "Przypomnienia", "Rasy").forEach { label ->
-                    val target = when(label) { "Karmienie", "Waga", "Przypomnienia" -> "Opieka"; else -> label }
-                    TextButton(onClick = { tab = target }) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(when(label) { "Koty" -> "🐾"; "Karmienie" -> "🥣"; "Waga" -> "⚖"; "Przypomnienia" -> "⏰"; else -> "🐈" },
-                                color = if (tab == target) Orange else Muted)
-                            Text(label, color = if (tab == target) Orange else Muted, style = MaterialTheme.typography.labelSmall)
-                        }
-                    }
-                }
-            }
         } },
         bottomBar = {
             NavigationBar(containerColor = Color(0xFF080808)) {

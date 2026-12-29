@@ -380,33 +380,124 @@ fun KociSwiat(db: CatDatabase) {
                             }
                         }
                         if (selected?.id == cat.id) {
-                            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF292929)),
-                                shape = RoundedCornerShape(16.dp)) {
-                                Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Text("PROFIL KOTA", color = Orange, fontWeight = FontWeight.Bold)
-                                    CatPhoto(cat.photoPath, Modifier.fillMaxWidth().height(230.dp).clip(RoundedCornerShape(14.dp)))
-                                    Column(Modifier.fillMaxWidth().background(CardBg, RoundedCornerShape(14.dp)).padding(12.dp),
-                                        verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        Text(cat.name, color = MainText, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
-                                        if (cat.breed.isNotBlank()) Text("Rasa: ${cat.breed}", color = Muted)
-                                        if (cat.birth.isNotBlank()) Text("Data urodzenia: ${cat.birth}", color = Muted)
-                                        if (cat.notes.isNotBlank()) {
-                                            Text("Opis kota", color = Orange, fontWeight = FontWeight.SemiBold)
-                                            Text(cat.notes, color = MainText)
+                            Card(
+                                colors = CardDefaults.cardColors(containerColor = Color(0xFF292929)),
+                                shape = RoundedCornerShape(20.dp)
+                            ) {
+                                Column(
+                                    Modifier.fillMaxWidth().padding(14.dp),
+                                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                                ) {
+                                    Row(
+                                        Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(Modifier.weight(1f)) {
+                                            Text("PROFIL KOTA", color = Orange,
+                                                style = MaterialTheme.typography.labelLarge,
+                                                fontWeight = FontWeight.Bold)
+                                            Text("Wszystko o Twoim mruczku", color = Muted,
+                                                style = MaterialTheme.typography.bodySmall)
                                         }
-                                        if (cat.weight.isNotBlank()) Text("Aktualna waga: ${cat.weight}", color = Orange, fontWeight = FontWeight.SemiBold)
+                                        Icon(Icons.Filled.Pets, contentDescription = null, tint = Orange)
                                     }
-                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Button(onClick = { photoPicker.launch(arrayOf("image/*")) }) { Text("Dodaj zdjęcie") }
-                                        OutlinedButton(onClick = { entry = true }) { Text("Dodaj wpis") }
+
+                                    // Zdjęcie ma własny, stały obszar. Żadne opisy nie są na nim nakładane.
+                                    CatPhoto(
+                                        cat.photoPath,
+                                        Modifier.fillMaxWidth().height(250.dp)
+                                            .clip(RoundedCornerShape(16.dp))
+                                    )
+
+                                    Column(
+                                        Modifier.fillMaxWidth()
+                                            .background(CardBg, RoundedCornerShape(16.dp))
+                                            .padding(16.dp),
+                                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                                    ) {
+                                        Text(cat.name, color = MainText,
+                                            fontWeight = FontWeight.Bold,
+                                            style = MaterialTheme.typography.headlineSmall)
+                                        HorizontalDivider(color = Orange.copy(alpha = 0.25f))
+                                        Text("PODSTAWOWE INFORMACJE", color = Orange,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.Bold)
+
+                                        if (cat.breed.isNotBlank()) {
+                                            ProfileInfoRow("Rasa", cat.breed)
+                                        }
+                                        if (cat.birth.isNotBlank()) {
+                                            ProfileInfoRow("Data urodzenia", cat.birth)
+                                        }
+                                        ProfileInfoRow(
+                                            "Aktualna waga",
+                                            if (cat.weight.isBlank()) "Brak pomiaru" else cat.weight
+                                        )
                                     }
-                                    Text("Historia", fontWeight = FontWeight.Bold)
+
+                                    if (cat.notes.isNotBlank()) {
+                                        Column(
+                                            Modifier.fillMaxWidth()
+                                                .background(CardBg, RoundedCornerShape(16.dp))
+                                                .padding(16.dp),
+                                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            Text("O MOIM KOCIE", color = Orange,
+                                                style = MaterialTheme.typography.labelLarge,
+                                                fontWeight = FontWeight.Bold)
+                                            Text(cat.notes, color = MainText,
+                                                style = MaterialTheme.typography.bodyLarge,
+                                                lineHeight = 24.sp)
+                                        }
+                                    } else {
+                                        Text("Dodaj kilka słów o charakterze, ulubionych zabawach i zwyczajach kota.",
+                                            color = Muted, style = MaterialTheme.typography.bodySmall)
+                                    }
+
+                                    Row(
+                                        Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        Button(
+                                            onClick = { photoPicker.launch(arrayOf("image/*")) },
+                                            modifier = Modifier.weight(1f),
+                                            shape = RoundedCornerShape(14.dp)
+                                        ) { Text("Zmień zdjęcie") }
+                                        OutlinedButton(
+                                            onClick = { entry = true },
+                                            modifier = Modifier.weight(1f),
+                                            shape = RoundedCornerShape(14.dp)
+                                        ) { Text("Dodaj wpis") }
+                                    }
+
+                                    HorizontalDivider(color = Muted.copy(alpha = 0.22f))
+                                    Text("Historia", color = MainText,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold)
                                     val history = db.history(cat.id)
-                                    if (history.isEmpty()) Text("Brak wpisów", color = Muted)
-                                    history.forEach { Text("• $it", color = Muted) }
+                                    if (history.isEmpty()) {
+                                        Text("Nie dodano jeszcze żadnych wpisów.",
+                                            color = Muted, style = MaterialTheme.typography.bodyMedium)
+                                    } else {
+                                        history.forEach { item ->
+                                            Row(
+                                                Modifier.fillMaxWidth()
+                                                    .background(CardBg, RoundedCornerShape(12.dp))
+                                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                                verticalAlignment = Alignment.Top
+                                            ) {
+                                                Text("•", color = Orange,
+                                                    modifier = Modifier.padding(end = 8.dp))
+                                                Text(item, color = Muted,
+                                                    modifier = Modifier.weight(1f))
+                                            }
+                                        }
+                                    }
+
                                     val weights = db.weightMeasurements(cat.id)
                                     if (weights.size > 1) {
-                                        Text("Wykres wagi", color = Orange, fontWeight = FontWeight.Bold)
+                                        Text("Historia masy ciała", color = Orange,
+                                            fontWeight = FontWeight.Bold)
                                         WeightChart(weights)
                                     }
                                 }

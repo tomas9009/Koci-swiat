@@ -99,26 +99,36 @@ fun KociSwiat(db: CatDatabase) {
 
     Scaffold(
         containerColor = Bg,
-        topBar = { TopAppBar(title = { Column {
-            Text("KOCI-ŚWIAT", fontWeight = FontWeight.Black)
-            Text("TWÓJ KOCI PAMIĘTNIK", color = Muted, style = MaterialTheme.typography.labelSmall)
-        } }, actions = {
-                TextButton(onClick = { settingsOpen = true }) { Text("⚙ Ustawienia", color = Orange) }
-            },
-            colors = TopAppBarDefaults.topAppBarColors(containerColor = Bg, titleContentColor = Color.White)) },
+        topBar = { Column {
+            TopAppBar(title = { Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(38.dp).background(Orange, CircleShape), contentAlignment = Alignment.Center) {
+                    Text("🐾", color = Color.Black)
+                }
+                Spacer(Modifier.width(10.dp))
+                Column {
+                    Text("Koci Świat", fontWeight = FontWeight.Black)
+                    Text("TWÓJ KOCI PAMIĘTNIK", color = Muted, style = MaterialTheme.typography.labelSmall)
+                }
+            } }, actions = {
+                IconButton(onClick = { settingsOpen = true }) { Text("⚙", color = Orange, style = MaterialTheme.typography.headlineSmall) }
+            }, colors = TopAppBarDefaults.topAppBarColors(containerColor = Bg, titleContentColor = MainText))
+            Row(Modifier.fillMaxWidth().background(CardBg), horizontalArrangement = Arrangement.SpaceEvenly) {
+                listOf("Koty", "Karmienie", "Waga", "Przypomnienia", "Rasy").forEach { label ->
+                    val target = when(label) { "Karmienie", "Waga", "Przypomnienia" -> "Opieka"; else -> label }
+                    TextButton(onClick = { tab = target }) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(when(label) { "Koty" -> "🐾"; "Karmienie" -> "🥣"; "Waga" -> "⚖"; "Przypomnienia" -> "⏰"; else -> "🐈" },
+                                color = if (tab == target) Orange else Muted)
+                            Text(label, color = if (tab == target) Orange else Muted, style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+            }
+        } },
         floatingActionButton = {
             if (tab == "Koty") FloatingActionButton(onClick = { add = true },
                 containerColor = Orange, contentColor = Color.Black) { Text("+", style = MaterialTheme.typography.headlineMedium) }
         },
-        bottomBar = { NavigationBar(containerColor = CardBg) {
-            listOf("Koty", "Opieka", "Historia", "Rasy").forEach { t ->
-                NavigationBarItem(selected = tab == t, onClick = { tab = t },
-                    icon = { Text(when(t) { "Koty" -> "🐈"; "Opieka" -> "🧡"; "Historia" -> "📋"; else -> "📚" }) },
-                    label = { Text(t) },
-                    colors = NavigationBarItemDefaults.colors(selectedIconColor = Orange, selectedTextColor = Orange,
-                        indicatorColor = Color(0xFF49301B), unselectedTextColor = Muted))
-            }
-        } }
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(13.dp)) {
@@ -218,18 +228,25 @@ fun KociSwiat(db: CatDatabase) {
                         OutlinedTextField(value = breedSearch, onValueChange = { breedSearch = it },
                             modifier = Modifier.fillMaxWidth(), label = { Text("Szukaj rasy") }, singleLine = true)
                     }
-                    items(breedList.filter { it.name.contains(breedSearch, ignoreCase = true) }) { breed ->
-                        Card(onClick = { expandedBreed = if (expandedBreed == breed.name) null else breed.name },
-                            colors = CardDefaults.cardColors(containerColor = CardBg)) {
-                            Column(Modifier.padding(15.dp)) {
-                                BreedPhoto(breed.imageIndex, Modifier.fillMaxWidth().height(150.dp))
-                                Spacer(Modifier.height(9.dp))
-                                Text(breed.name, fontWeight = FontWeight.Bold, color = Orange)
-                                if (expandedBreed == breed.name) {
-                                    Spacer(Modifier.height(7.dp))
-                                    Text(breed.description, color = Muted)
-                                } else Text("Dotknij, aby przeczytać opis", color = Muted)
+                    items(breedList.filter { it.name.contains(breedSearch, ignoreCase = true) }.chunked(2)) { pair ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            pair.forEach { breed ->
+                                Card(onClick = { expandedBreed = if (expandedBreed == breed.name) null else breed.name },
+                                    modifier = Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = CardBg),
+                                    shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Orange.copy(alpha = 0.45f))) {
+                                    Column(Modifier.padding(7.dp)) {
+                                        BreedPhoto(breed.imageIndex, Modifier.fillMaxWidth().height(165.dp))
+                                        Spacer(Modifier.height(8.dp))
+                                        Text(breed.name, fontWeight = FontWeight.Bold, color = MainText,
+                                            style = MaterialTheme.typography.titleSmall, minLines = 2)
+                                        if (expandedBreed == breed.name) {
+                                            Spacer(Modifier.height(6.dp))
+                                            Text(breed.description, color = Muted, style = MaterialTheme.typography.bodySmall)
+                                        } else Text("Zobacz opis  ›", color = Orange, style = MaterialTheme.typography.labelSmall)
+                                    }
+                                }
                             }
+                            if (pair.size == 1) Spacer(Modifier.weight(1f))
                         }
                     }
                 }

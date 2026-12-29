@@ -43,6 +43,7 @@ import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
@@ -202,7 +203,7 @@ fun KociSwiat(db: CatDatabase) {
     var selected by remember { mutableStateOf<Cat?>(null) }
     var add by remember { mutableStateOf(false) }
     var entry by remember { mutableStateOf(false) }
-    var tab by remember { mutableStateOf("Koty") }
+    var tab by remember { mutableStateOf("Start") }
     var breedSearch by remember { mutableStateOf("") }
     var expandedBreed by remember { mutableStateOf<String?>(null) }
     var settingsOpen by remember { mutableStateOf(false) }
@@ -269,9 +270,9 @@ fun KociSwiat(db: CatDatabase) {
         } },
         bottomBar = {
             NavigationBar(containerColor = Color(0xFF080808)) {
-                val items = listOf("Koty", "Opieka", "Waga", "Historia", "Rasy")
-                val labels = listOf("Koty", "Karmienie", "Waga", "Więcej", "Rasy")
-                val icons = listOf(Icons.Filled.Pets, Icons.Filled.Restaurant, Icons.Filled.MonitorWeight, Icons.Filled.History, Icons.Filled.MenuBook)
+                val items = listOf("Start", "Koty", "Karmienie", "Waga", "Więcej")
+                val labels = items
+                val icons = listOf(Icons.Filled.Home, Icons.Filled.Pets, Icons.Filled.Restaurant, Icons.Filled.MonitorWeight, Icons.Filled.MoreHoriz)
                 items.forEachIndexed { index, destination ->
                     NavigationBarItem(
                         selected = tab == destination,
@@ -290,22 +291,49 @@ fun KociSwiat(db: CatDatabase) {
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(13.dp)) {
-            item {
-                Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF382517)),
-                    shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
-                    Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text("WITAJ W KOCIM ŚWIECIE", color = Orange, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-                            Spacer(Modifier.height(7.dp))
-                            Text("Dbaj o swojego\nmruczka każdego dnia.", fontWeight = FontWeight.Bold,
-                                style = MaterialTheme.typography.titleLarge)
-                            Spacer(Modifier.height(6.dp))
-                            Text("Wszystko o Twoich kotach w jednym miejscu.", color = Muted)
+            if (tab == "Start") {
+                item {
+                    Box(Modifier.fillMaxWidth().height(205.dp).clip(RoundedCornerShape(22.dp))) {
+                        val heroId = appContext.resources.getIdentifier("breed_maine_coon", "drawable", appContext.packageName)
+                        if (heroId != 0) {
+                            Image(bitmap = BitmapFactory.decodeResource(appContext.resources, heroId)!!.asImageBitmap(),
+                                contentDescription = "Kot na stronie głównej", modifier = Modifier.fillMaxSize(),
+                                contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                        } else Box(Modifier.fillMaxSize().background(Color(0xFF382517)))
+                        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.48f)).padding(18.dp), contentAlignment = Alignment.BottomStart) {
+                            Column {
+                                Text("Koci Świat", color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.headlineMedium)
+                                Text("Twój pomocnik w opiece nad kotem", color = Color.White)
+                            }
                         }
-                        Box(Modifier.size(68.dp).background(Color(0xFF59391F), CircleShape),
-                            contentAlignment = Alignment.Center) { Icon(Icons.Filled.Pets, contentDescription = null, tint = Orange, modifier = Modifier.size(38.dp)) }
                     }
                 }
+                item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Tile("MOJE KOTY", cats.size.toString(), "🐾", Modifier.weight(1f))
+                    Tile("Z WAGĄ", cats.count { it.weight.isNotBlank() }.toString(), "⚖️", Modifier.weight(1f))
+                    Tile("PRZYPOMNIENIA", reminders.size.toString(), "🔔", Modifier.weight(1f))
+                } }
+                item { Text("Co chcesz zrobić?", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) }
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            HomeTile("Moje koty", "🐈", Modifier.weight(1f)) { tab = "Koty" }
+                            HomeTile("Karmienie", "🥣", Modifier.weight(1f)) { tab = "Karmienie" }
+                            HomeTile("Waga", "⚖️", Modifier.weight(1f)) { tab = "Waga" }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            HomeTile("Zdrowie", "💗", Modifier.weight(1f)) { tab = "Zdrowie" }
+                            HomeTile("Przypomnienia", "🔔", Modifier.weight(1f)) { tab = "Przypomnienia" }
+                            HomeTile("Rasy kotów", "🐾", Modifier.weight(1f)) { tab = "Rasy" }
+                        }
+                    }
+                }
+            } else {
+                item { Text(when(tab) {
+                    "Koty" -> "Moje koty"; "Karmienie" -> "Karmienie"; "Waga" -> "Waga"
+                    "Więcej" -> "Więcej"; "Zdrowie" -> "Zdrowie"; "Przypomnienia" -> "Przypomnienia"
+                    "Historia" -> "Historia"; else -> "Rasy kotów"
+                }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) }
             }
             item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Tile("MOJE KOTY", cats.size.toString(), "🐾", Modifier.weight(1f))
@@ -636,6 +664,17 @@ private fun WeightChart(values: List<Float>) {
         }
         drawPath(path, Orange, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 5f))
         points.forEach { drawCircle(Orange, radius = 6f, center = it) }
+    }
+}
+
+@Composable
+private fun HomeTile(title: String, emoji: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Card(onClick = onClick, modifier = modifier.height(94.dp), colors = CardDefaults.cardColors(containerColor = CardBg),
+        shape = RoundedCornerShape(16.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Orange.copy(alpha = 0.55f))) {
+        Column(Modifier.fillMaxSize().padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            Text(emoji, style = MaterialTheme.typography.headlineSmall)
+            Text(title, color = MainText, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelMedium)
+        }
     }
 }
 

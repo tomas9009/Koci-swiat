@@ -1,7 +1,17 @@
-import os,re,json,time,html,urllib.parse,urllib.request,urllib.error
-API="https://commons.wikimedia.org/w/api.php"
-OUT="app/src/main/res/drawable-nodpi"; ASSETS="app/src/main/assets"
-os.makedirs(OUT,exist_ok=True); os.makedirs(ASSETS,exist_ok=True)
+#!/usr/bin/env python3
+"""Download breed photos only when their Commons metadata confirms a reusable free licence.
+
+Accepted: Public Domain/CC0, CC BY and CC BY-SA. NC/ND and unknown licences are rejected.
+Every selected file is recorded in app/src/main/assets/breed_photo_credits.txt.
+"""
+import os, re, json, time, html, urllib.parse, urllib.request, urllib.error
+
+API = "https://commons.wikimedia.org/w/api.php"
+OUT = "app/src/main/res/drawable-nodpi"
+ASSETS = "app/src/main/assets"
+os.makedirs(OUT, exist_ok=True)
+os.makedirs(ASSETS, exist_ok=True)
+
 BREEDS={
 "breed_european":"Category:Studio portrait photographs of domestic short-haired cats",
 "breed_maine_coon":"Category:Studio portrait photographs of Maine Coon cats",
@@ -51,102 +61,123 @@ BREEDS={
 "breed_neva_masquerade":"Category:Neva Masquerade cats",
 "breed_bambino":"Category:Bambino cats",
 "breed_toyger":"Category:Toyger cats"}
+
 def fetch(url, timeout=60):
- last_error = None
- for attempt in range(2):
-  try:
-   req = urllib.request.Request(url, headers={"User-Agent":"KociSwiatAndroid/1.0 (https://github.com/tomas9009/Koci-swiat; breed photo attribution included)"})
-   with urllib.request.urlopen(req, timeout=timeout) as response:
-    return response.read()
-  except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError) as error:
-   last_error = error
-   retry_after = getattr(error, "headers", {}).get("Retry-After") if getattr(error, "headers", None) else None
-   delay = max(10, int(retry_after)) if retry_after and str(retry_after).isdigit() else min(300, 30 * (2 ** attempt))
-   print("Serwer Wikimedia chwilowo niedostępny; ponawiam za", delay, "s:", error, flush=True)
-   time.sleep(delay)
- raise RuntimeError("Nie udało się pobrać danych z Wikimedia Commons: " + str(last_error))
+    req = urllib.request.Request(url, headers={
+        "User-Agent": "KociSwiatAndroid/1.0 (https://github.com/tomas9009/Koci-swiat; image attribution in app)"
+    })
+    with urllib.request.urlopen(req, timeout=timeout) as response:
+        return response.read()
 
-def api(p):
- p.update(format="json", maxlag="5")
- url = API + "?" + urllib.parse.urlencode(p)
- return json.loads(fetch(url, timeout=60).decode("utf-8"))
-credits=["Koci Świat – zdjęcia ras kotów","Zdjęcia pobrane z otwartych źródeł; autorzy i licencje poniżej.",""]
-used_titles=set()
+def api(params):
+    params.update(format="json", maxlag="5")
+    url = API + "?" + urllib.parse.urlencode(params)
+    return json.loads(fetch(url).decode("utf-8"))
 
-# Szybkie, gotowe zdjęcia z publicznego zbioru Wikimedia z pełnymi metadanymi.
-# Zamiast odpytania Commons osobno dla tych ras, pobieramy wybrany plik bezpośrednio z GitHuba.
-DATASET_API="https://api.github.com/repos/CatInBeard/cat-breeds-dataset/git/trees/main?recursive=1"
-DATASET_RAW="https://raw.githubusercontent.com/CatInBeard/cat-breeds-dataset/main/images/"
-DATASET_META="https://raw.githubusercontent.com/CatInBeard/cat-breeds-dataset/main/images_metadata.csv"
-DATASET_BREEDS={
- "sphynx":"breed_sphynx",
- "cornish_rex":"breed_cornish_rex",
- "devon_rex":"breed_devon_rex",
- "main_coon":"breed_maine_coon"
-}
-try:
- tree=json.loads(fetch(DATASET_API).decode("utf-8")).get("tree",[])
- meta_text=fetch(DATASET_META).decode("utf-8-sig")
- metadata={}
- for row in __import__("csv").DictReader(meta_text.splitlines()):
-  metadata[row.get("filename","")]=row
- for breed,image_name in DATASET_BREEDS.items():
-  candidates=[x for x in tree if x.get("path","").startswith("images/"+breed+"_") and x.get("path","").lower().endswith(".jpg")]
-  candidates.sort(key=lambda x:x.get("size",0),reverse=True)
-  selected=None
-  for item in candidates:
-   filename=item["path"].split("/")[-1]
-   row=metadata.get(filename,{})
-   source=row.get("wikimedia_link","")
-   if source and source not in used_titles and item.get("size",0)>=25000:
-    selected=(item,row,source); break
-  if not selected:
-   print("Zbiór open source nie ma zdjęcia dla:",breed,flush=True)
-   continue
-  item,row,source=selected
-  raw=fetch(DATASET_RAW+urllib.parse.quote(item["path"].split("/")[-1]))
-  if len(raw)<20000: raise RuntimeError("Plik zdjęcia jest niekompletny: "+item["path"])
-  with open(os.path.join(OUT,image_name+".jpg"),"wb") as f:f.write(raw)
-  used_titles.add(source)
-  credits += [image_name,"Plik: "+item["path"].split("/")[-1],"Autor: "+row.get("author","Autor niepodany"),"Licencja: "+row.get("license_type","CC BY-SA 4.0"),"Źródło: "+source,"Informacje o autorze: "+row.get("author_link",""),""]
-  print("Pobrano z gotowego zbioru:",image_name,len(raw),"bytes",flush=True)
-except Exception as error:
- print("Gotowy zbiór zdjęć niedostępny, przechodzę do Wikimedia Commons:",error,flush=True)
-for name,cat in BREEDS.items():
- if os.path.exists(os.path.join(OUT,name+".jpg")):
-  print("Zdjęcie już pobrane z otwartego zbioru:",name,flush=True)
-  continue
- print("Szukam:",cat, flush=True)
- try:
-  data=api({"action":"query","generator":"categorymembers","gcmtitle":cat,"gcmtype":"file","gcmlimit":"100","prop":"imageinfo","iiprop":"url|size|extmetadata","iiurlwidth":"1400"})
-  choices=[]
-  for p in data.get("query",{}).get("pages",{}).values():
-   ii=(p.get("imageinfo") or [{}])[0]; title=p.get("title","")
-   if title not in used_titles and ii.get("thumburl") and re.search(r"\.(jpg|jpeg|png)$",title,re.I) and ii.get("width",0)>=700 and ii.get("height",0)>=500:
-    choices.append((ii.get("width",0)*ii.get("height",0),title,ii))
-  if not choices:
-   query=cat.replace("Category:Studio portrait photographs of ","").replace("Category:","").replace(" cats"," cat")
-   data=api({"action":"query","generator":"search","gsrsearch":query+" cat breed","gsrnamespace":"6","gsrlimit":"30","prop":"imageinfo","iiprop":"url|size|extmetadata","iiurlwidth":"1400"})
-   for p in data.get("query",{}).get("pages",{}).values():
-    ii=(p.get("imageinfo") or [{}])[0]; title=p.get("title","")
-    if title not in used_titles and ii.get("thumburl") and re.search(r"\.(jpg|jpeg|png)$",title,re.I) and ii.get("width",0)>=700 and ii.get("height",0)>=500:
-     choices.append((ii.get("width",0)*ii.get("height",0),title,ii))
-  if not choices:
-   raise RuntimeError("Brak unikalnego zdjęcia dla rasy: "+cat+"; nie używam zdjęć innych ras jako zamienników")
-  _,title,ii=max(choices,key=lambda x:x[0])
-  used_titles.add(title)
-  raw=fetch(ii["thumburl"], timeout=90)
-  if len(raw)<30000: raise RuntimeError("Zdjęcie za małe: "+title)
-  with open(os.path.join(OUT,name+".jpg"),"wb") as f:f.write(raw)
-  m=ii.get("extmetadata",{})
-  strip=lambda x:html.unescape(re.sub("<[^>]+>","",x or ""))
-  author=strip(m.get("Artist",{}).get("value","Autor niepodany"))
-  lic=strip(m.get("LicenseShortName",{}).get("value","Licencja na stronie źródłowej"))
-  url="https://commons.wikimedia.org/wiki/"+urllib.parse.quote(title.replace(" ","_"))
-  credits += [name, "Plik: "+title, "Autor: "+author, "Licencja: "+lic, "Źródło: "+url, ""]
-  print("Pobrano",name,len(raw),"bytes", flush=True)
-  time.sleep(5.0)
- except Exception as error:
-  print("Pominięto rasę bez dostępnego zdjęcia:", name, "-", error, flush=True)
-  # Nie wstrzymuj całego budowania na minutę po pojedynczej brakującej rasie.
-with open(os.path.join(ASSETS,"breed_photo_credits.txt"),"w",encoding="utf-8") as f:f.write("\n".join(credits))
+def plain(value):
+    return html.unescape(re.sub(r"<[^>]+>", "", value or "")).strip()
+
+def accepted_license(meta):
+    short = plain(meta.get("LicenseShortName", {}).get("value", "")).lower()
+    # Do not assume a licence when Commons metadata is missing.
+    if short in {"cc0", "cc0 1.0", "public domain", "public domain mark", "pd"}:
+        return True
+    # Allow attribution and attribution-sharealike only; explicitly exclude NC/ND.
+    if "nc" in short or "nd" in short or "gfdl" in short:
+        return False
+    return bool(re.fullmatch(r"cc by(?:-sa)?(?: [1234]\.0(?:-[a-z-]+)?)?", short))
+
+def candidates(category):
+    data = api({
+        "action": "query", "generator": "categorymembers",
+        "gcmtitle": category, "gcmtype": "file", "gcmlimit": "100",
+        "prop": "imageinfo", "iiprop": "url|size|extmetadata",
+        "iiurlwidth": "1400"
+    })
+    found = []
+    for page in data.get("query", {}).get("pages", {}).values():
+        info = (page.get("imageinfo") or [{}])[0]
+        title = page.get("title", "")
+        meta = info.get("extmetadata", {})
+        if (info.get("thumburl") and re.search(r"\.(jpg|jpeg|png)$", title, re.I)
+                and info.get("width", 0) >= 700 and info.get("height", 0) >= 500
+                and accepted_license(meta)):
+            found.append((info.get("width", 0) * info.get("height", 0), title, info))
+    return sorted(found, reverse=True, key=lambda item: item[0])
+
+def search_fallback(category):
+    term = category.replace("Category:Studio portrait photographs of ", "")
+    term = term.replace("Category:", "").replace(" cats", " cat")
+    data = api({
+        "action": "query", "generator": "search",
+        "gsrsearch": term + " cat breed", "gsrnamespace": "6",
+        "gsrlimit": "50", "prop": "imageinfo",
+        "iiprop": "url|size|extmetadata", "iiurlwidth": "1400"
+    })
+    found = []
+    for page in data.get("query", {}).get("pages", {}).values():
+        info = (page.get("imageinfo") or [{}])[0]
+        title = page.get("title", "")
+        meta = info.get("extmetadata", {})
+        if (info.get("thumburl") and re.search(r"\.(jpg|jpeg|png)$", title, re.I)
+                and info.get("width", 0) >= 700 and info.get("height", 0) >= 500
+                and accepted_license(meta)):
+            found.append((info.get("width", 0) * info.get("height", 0), title, info))
+    return sorted(found, reverse=True, key=lambda item: item[0])
+
+credits = [
+    "ŹRÓDŁA I LICENCJE ZDJĘĆ RAS KOTÓW",
+    "Wszystkie zdjęcia poniżej pobrano z Wikimedia Commons. Wybrano wyłącznie pliki oznaczone jako domena publiczna/CC0, CC BY lub CC BY-SA.",
+    "Każdy plik ma podane źródło, autora i licencję. Warunki licencji należy zachować przy dalszym udostępnianiu.",
+    ""
+]
+used = set()
+missing = []
+
+for image_name, category in BREEDS.items():
+    print("Szukam wolnego zdjęcia:", image_name, flush=True)
+    options = candidates(category)
+    if not options:
+        options = search_fallback(category)
+    selected = next((item for item in options if item[1] not in used), None)
+    if not selected:
+        missing.append(image_name)
+        print("BRAK zdjęcia z potwierdzoną licencją:", image_name, flush=True)
+        continue
+
+    _, title, info = selected
+    meta = info.get("extmetadata", {})
+    thumb = info["thumburl"]
+    raw = fetch(thumb, timeout=90)
+    if len(raw) < 20000:
+        raise RuntimeError("Pobrany plik jest niekompletny: " + title)
+    with open(os.path.join(OUT, image_name + ".jpg"), "wb") as target:
+        target.write(raw)
+
+    used.add(title)
+    author = plain(meta.get("Artist", {}).get("value", "")) or "Autor niepodany w metadanych"
+    license_name = plain(meta.get("LicenseShortName", {}).get("value", ""))
+    license_url = plain(meta.get("LicenseUrl", {}).get("value", ""))
+    file_url = "https://commons.wikimedia.org/wiki/" + urllib.parse.quote(title.replace(" ", "_"))
+    credits.extend([
+        image_name,
+        "Plik: " + title,
+        "Autor: " + author,
+        "Licencja: " + license_name,
+        "Treść licencji: " + (license_url or "sprawdź stronę pliku"),
+        "Źródło: " + file_url,
+        ""
+    ])
+    print("Pobrano:", image_name, "—", license_name, flush=True)
+    time.sleep(1.0)
+
+with open(os.path.join(ASSETS, "breed_photo_credits.txt"), "w", encoding="utf-8") as target:
+    target.write("\n".join(credits))
+
+if missing:
+    raise SystemExit(
+        "Nie zbudowano APK: brak zdjęć z potwierdzoną wolną licencją dla: "
+        + ", ".join(missing)
+        + ". Nie zastępuję ich zdjęciami o nieznanych prawach."
+    )
+print("Gotowe. Zdjęcia ras:", len(used), "— wykaz licencji zapisany w assets.", flush=True)

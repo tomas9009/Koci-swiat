@@ -3,6 +3,8 @@ package pl.kociswiat.app
 import android.net.Uri
 import android.os.Bundle
 import android.widget.ImageView
+import android.graphics.BitmapFactory
+import android.util.Base64
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -20,6 +22,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.foundation.Image
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -45,7 +49,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private data class BreedInfo(val name: String, val description: String)
+private data class BreedInfo(val name: String, val description: String, val imageIndex: Int)
 
 private val breedList = listOf(
     BreedInfo("Kot europejski krótkowłosy", "Zwykle odporny i łatwy w pielęgnacji. Występuje w wielu umaszczeniach."),
@@ -224,7 +228,9 @@ fun KociSwiat(db: CatDatabase) {
                         Card(onClick = { expandedBreed = if (expandedBreed == breed.name) null else breed.name },
                             colors = CardDefaults.cardColors(containerColor = CardBg)) {
                             Column(Modifier.padding(15.dp)) {
-                                Text("🐈  ${breed.name}", fontWeight = FontWeight.Bold, color = Orange)
+                                BreedPhoto(breed.imageIndex, Modifier.fillMaxWidth().height(150.dp))
+                                Spacer(Modifier.height(9.dp))
+                                Text(breed.name, fontWeight = FontWeight.Bold, color = Orange)
                                 if (expandedBreed == breed.name) {
                                     Spacer(Modifier.height(7.dp))
                                     Text(breed.description, color = Muted)
@@ -240,6 +246,19 @@ fun KociSwiat(db: CatDatabase) {
     if (entry && selected != null) EntryDialog({ entry = false }) { kind,value ->
         selected?.let { db.addEntry(it.id,kind,value) }; refresh(); entry = false
     }
+}
+
+
+@Composable
+private fun BreedPhoto(index: Int, modifier: Modifier = Modifier) {
+    val bitmap = remember(index) {
+        val bytes = Base64.decode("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", Base64.DEFAULT)
+        val sheet = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        val cellW = sheet.width / 5
+        val cellH = sheet.height / 2
+        android.graphics.Bitmap.createBitmap(sheet, (index % 5) * cellW, (index / 5) * cellH, cellW, cellH).asImageBitmap()
+    }
+    Image(bitmap = bitmap, contentDescription = "Zdjęcie rasy kota", modifier = modifier, contentScale = androidx.compose.ui.layout.ContentScale.Crop)
 }
 
 @Composable

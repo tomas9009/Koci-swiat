@@ -691,6 +691,7 @@ fun KociSwiat(db: CatDatabase) {
 
 
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SettingsDialog(theme: String, fontScale: Float, language: String, onTheme: (String) -> Unit,
                            onFontScale: (Float) -> Unit, onLanguage: (String) -> Unit, onAbout: () -> Unit, onDismiss: () -> Unit) {

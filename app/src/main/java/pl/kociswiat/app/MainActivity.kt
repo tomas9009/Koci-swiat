@@ -637,6 +637,7 @@ private fun AboutDialog(onDismiss: () -> Unit) {
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ReminderDialog(cat: Cat, onDismiss: () -> Unit, onSave: (String, String, String, String, Int) -> Unit) {
     var kind by remember { mutableStateOf("Szczepienie") }
@@ -805,6 +806,7 @@ private fun InfoCard(title: String, body: String) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddCatDialog(onDismiss: () -> Unit, onSave: (String,String,String,String) -> Unit) {
     var name by remember { mutableStateOf("") }

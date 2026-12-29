@@ -24,18 +24,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 
-private val Bg = Color(0xFF101010)
-private val CardBg = Color(0xFF202020)
-private val Orange = Color(0xFFFF8A24)
-private val Muted = Color(0xFFBDBDBD)
+private var activeTheme by mutableStateOf("Ciemny")
+private val Bg: Color get() = when (activeTheme) { "Jasny" -> Color(0xFFF4F0E8); "Pomarańczowy" -> Color(0xFF24160F); else -> Color(0xFF101010) }
+private val CardBg: Color get() = when (activeTheme) { "Jasny" -> Color(0xFFFFFFFF); "Pomarańczowy" -> Color(0xFF3A2418); else -> Color(0xFF202020) }
+private val Orange: Color get() = when (activeTheme) { "Jasny" -> Color(0xFFB85A12); "Pomarańczowy" -> Color(0xFFFFA044); else -> Color(0xFFFF8A24) }
+private val Muted: Color get() = if (activeTheme == "Jasny") Color(0xFF665F58) else Color(0xFFBDBDBD)
+private val MainText: Color get() = if (activeTheme == "Jasny") Color(0xFF211B16) else Color.White
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val db = CatDatabase(this)
+        activeTheme = db.loadTheme()
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(primary = Orange, secondary = Orange,
-                background = Bg, surface = CardBg, onSurface = Color.White)) {
+                background = Bg, surface = CardBg, onSurface = MainText)) {
                 KociSwiat(db)
             }
         }
@@ -67,6 +70,7 @@ fun KociSwiat(db: CatDatabase) {
     var tab by remember { mutableStateOf("Koty") }
     var breedSearch by remember { mutableStateOf("") }
     var expandedBreed by remember { mutableStateOf<String?>(null) }
+    var themeMenu by remember { mutableStateOf(false) }
 
     fun refresh() {
         cats = db.cats()
@@ -89,7 +93,20 @@ fun KociSwiat(db: CatDatabase) {
         topBar = { TopAppBar(title = { Column {
             Text("KOCI-ŚWIAT", fontWeight = FontWeight.Black)
             Text("TWÓJ KOCI PAMIĘTNIK", color = Muted, style = MaterialTheme.typography.labelSmall)
-        } }, actions = { Text("🐾", modifier = Modifier.padding(end = 18.dp)) },
+        } }, actions = {
+                Box {
+                    TextButton(onClick = { themeMenu = true }) { Text("🎨 Motyw", color = Orange) }
+                    DropdownMenu(expanded = themeMenu, onDismissRequest = { themeMenu = false }) {
+                        listOf("Ciemny", "Jasny", "Pomarańczowy").forEach { option ->
+                            DropdownMenuItem(text = { Text(option) }, onClick = {
+                                activeTheme = option
+                                db.saveTheme(option)
+                                themeMenu = false
+                            })
+                        }
+                    }
+                }
+            },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Bg, titleContentColor = Color.White)) },
         floatingActionButton = {
             if (tab == "Koty") FloatingActionButton(onClick = { add = true },

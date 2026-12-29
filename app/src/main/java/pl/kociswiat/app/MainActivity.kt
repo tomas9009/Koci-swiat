@@ -23,6 +23,9 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.MonitorWeight
+import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -134,6 +137,22 @@ fun KociSwiat(db: CatDatabase) {
                 }
             }
         } },
+        bottomBar = {
+            NavigationBar(containerColor = Color(0xFF080808)) {
+                val items = listOf("Koty", "Opieka", "Waga", "Historia", "Rasy")
+                val labels = listOf("Koty", "Karmienie", "Waga", "Więcej", "Rasy")
+                val icons = listOf(Icons.Filled.Pets, Icons.Filled.Restaurant, Icons.Filled.MonitorWeight, Icons.Filled.History, Icons.Filled.MenuBook)
+                items.forEachIndexed { index, destination ->
+                    NavigationBarItem(
+                        selected = tab == destination,
+                        onClick = { tab = destination },
+                        icon = { Icon(icons[index], contentDescription = labels[index]) },
+                        label = { Text(labels[index], maxLines = 1, style = MaterialTheme.typography.labelSmall) },
+                        colors = NavigationBarItemDefaults.colors(selectedIconColor = Orange, selectedTextColor = Orange, indicatorColor = Orange.copy(alpha = 0.14f), unselectedIconColor = Muted, unselectedTextColor = Muted)
+                    )
+                }
+            }
+        },
         floatingActionButton = {
             if (tab == "Koty") FloatingActionButton(onClick = { add = true },
                 containerColor = Orange, contentColor = Color.Black) { Icon(Icons.Filled.Add, contentDescription = "Dodaj kota") }

@@ -5,25 +5,44 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
-data class Cat(val id: Long, val name: String, val breed: String, val birth: String, val notes: String, val weight: String)
+data class Cat(val id: Long, val name: String, val breed: String, val birth: String, val notes: String, val weight: String, val photoPath: String = "")
 
-class CatDatabase(context: Context) : SQLiteOpenHelper(context, "koci_swiat.db", null, 1) {
-    override fun onCreate(db: SQLiteDatabase) {
-        db.execSQL("CREATE TABLE cats(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, breed TEXT, birth TEXT, notes TEXT, weight TEXT)")
-        db.execSQL("CREATE TABLE entries(id INTEGER PRIMARY KEY AUTOINCREMENT, cat_id INTEGER NOT NULL, kind TEXT NOT NULL, value TEXT NOT NULL, created_at TEXT NOT NULL)")
+class CatDatabase(private val appContext: Context) : SQLiteOpenHelper(appContext, "koci_swiat.db", null, 2) {
+    fun keepPhotoPermission(uri: android.net.Uri) {
+        appContext.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {}
+
+    override fun onCreate(db: SQLiteDatabase) {
+        db.execSQL("CREATE TABLE cats(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, breed TEXT, birth TEXT, notes TEXT, weight TEXT, photo_path TEXT NOT NULL DEFAULT '')")
+        db.execSQL("CREATE TABLE entries(id INTEGER PRIMARY KEY AUTOINCREMENT, cat_id INTEGER NOT NULL, kind TEXT NOT NULL, value TEXT NOT NULL, created_at TEXT NOT NULL)")
+        db.execSQL("CREATE INDEX entries_cat_id_idx ON entries(cat_id)")
+    }
+
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 2) {
+            db.execSQL("ALTER TABLE cats ADD COLUMN photo_path TEXT NOT NULL DEFAULT ''")
+            db.execSQL("CREATE INDEX IF NOT EXISTS entries_cat_id_idx ON entries(cat_id)")
+        }
+    }
+
     fun cats(): List<Cat> {
         val result = mutableListOf<Cat>()
-        readableDatabase.rawQuery("SELECT id,name,breed,birth,notes,weight FROM cats ORDER BY name", null).use { c ->
-            while (c.moveToNext()) result += Cat(c.getLong(0), c.getString(1), c.getString(2) ?: "", c.getString(3) ?: "", c.getString(4) ?: "", c.getString(5) ?: "")
+        readableDatabase.rawQuery("SELECT id,name,breed,birth,notes,weight,photo_path FROM cats ORDER BY name", null).use { c ->
+            while (c.moveToNext()) result += Cat(c.getLong(0), c.getString(1), c.getString(2) ?: "", c.getString(3) ?: "", c.getString(4) ?: "", c.getString(5) ?: "", c.getString(6) ?: "")
         }
         return result
     }
+
     fun addCat(name: String, breed: String, birth: String, notes: String) {
-        val v = ContentValues().apply { put("name", name); put("breed", breed); put("birth", birth); put("notes", notes); put("weight", "") }
+        val v = ContentValues().apply { put("name", name); put("breed", breed); put("birth", birth); put("notes", notes); put("weight", ""); put("photo_path", "") }
         writableDatabase.insert("cats", null, v)
     }
+
+    fun updateCatPhoto(catId: Long, photoPath: String) {
+        val v = ContentValues().apply { put("photo_path", photoPath) }
+        writableDatabase.update("cats", v, "id=?", arrayOf(catId.toString()))
+    }
+
     fun addEntry(catId: Long, kind: String, value: String) {
         val v = ContentValues().apply {
             put("cat_id", catId); put("kind", kind); put("value", value)
@@ -32,10 +51,22 @@ class CatDatabase(context: Context) : SQLiteOpenHelper(context, "koci_swiat.db",
         writableDatabase.insert("entries", null, v)
         if (kind == "Waga") writableDatabase.execSQL("UPDATE cats SET weight=? WHERE id=?", arrayOf(value, catId))
     }
+
     fun history(catId: Long): List<String> {
         val rows = mutableListOf<String>()
         readableDatabase.rawQuery("SELECT kind,value,created_at FROM entries WHERE cat_id=? ORDER BY id DESC", arrayOf(catId.toString())).use { c ->
             while (c.moveToNext()) rows += "${c.getString(0)}: ${c.getString(1)} — ${c.getString(2)}"
+        }
+        return rows
+    }
+
+    fun weightHistory(catId: Long): List<Float> {
+        val rows = mutableListOf<Float>()
+        readableDatabase.rawQuery("SELECT value FROM entries WHERE cat_id=? AND kind='Waga' ORDER BY id ASC", arrayOf(catId.toString())).use { c ->
+            while (c.moveToNext()) {
+                val number = Regex("[0-9]+(?:[,.][0-9]+)?").find(c.getString(0))?.value?.replace(',', '.')?.toFloatOrNull()
+                if (number != null) rows += number
+            }
         }
         return rows
     }

@@ -147,6 +147,9 @@ fun KociSwiat(db: CatDatabase) {
     var expandedBreed by remember { mutableStateOf<String?>(null) }
     var settingsOpen by remember { mutableStateOf(false) }
     var aboutOpen by remember { mutableStateOf(false) }
+    var reminderCat by remember { mutableStateOf<Cat?>(null) }
+    var reminders by remember { mutableStateOf(db.reminders()) }
+    val appContext = androidx.compose.ui.platform.LocalContext.current
 
     fun refresh() {
         cats = db.cats()
@@ -275,12 +278,41 @@ fun KociSwiat(db: CatDatabase) {
                 }
                 "Opieka" -> {
                     item { InfoCard("Codzienna opieka", "Dodawaj pomiary wagi, karmienie i informacje o zdrowiu. Wszystkie wpisy są zapisywane na tym urządzeniu.") }
+                    item { Button(onClick = { tab = "Przypomnienia" }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Orange, contentColor = Color.Black)) { Text("Wizyty u weterynarza i szczepienia") } }
                     items(cats, key = { "care-${it.id}" }) { cat ->
                         Card(colors = CardDefaults.cardColors(containerColor = CardBg)) {
                             Column(Modifier.padding(14.dp)) {
                                 Text(cat.name, fontWeight = FontWeight.Bold)
                                 Text(if (cat.weight.isBlank()) "Brak pomiaru wagi" else "Ostatnia waga: ${cat.weight}", color = Muted)
                                 TextButton(onClick = { selected = cat; tab = "Koty"; entry = true }) { Text("Dodaj wpis", color = Orange) }
+                            }
+                        }
+                    }
+                }
+                "Przypomnienia" -> {
+                    item { InfoCard("Ważne terminy", "Dodaj wizytę u weterynarza lub szczepienie. Telefon przypomni Ci przed wybranym terminem.") }
+                    if (cats.isEmpty()) item { InfoCard("Dodaj kota", "Najpierw utwórz profil kota.") }
+                    items(cats, key = { "reminder-cat-" + it.id }) { cat ->
+                        Card(colors = CardDefaults.cardColors(containerColor = CardBg), shape = RoundedCornerShape(16.dp)) {
+                            Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+                                CatPhoto(cat.photoPath, Modifier.size(52.dp))
+                                Spacer(Modifier.width(10.dp))
+                                Text(cat.name, modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold)
+                                Button(onClick = { reminderCat = cat }, colors = ButtonDefaults.buttonColors(containerColor = Orange, contentColor = Color.Black)) { Text("Dodaj termin") }
+                            }
+                        }
+                    }
+                    item { Text("Zapisane terminy", color = Orange, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium) }
+                    items(reminders, key = { "reminder-" + it.id }) { r ->
+                        Card(colors = CardDefaults.cardColors(containerColor = CardBg), shape = RoundedCornerShape(16.dp)) {
+                            Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(r.kind + ": " + r.catName, fontWeight = FontWeight.Bold)
+                                    Text(r.title, color = Muted)
+                                    Text(r.date + " • " + r.time, color = Orange)
+                                    Text("Powiadomienie: " + r.leadMinutes + " min wcześniej", color = Muted, style = MaterialTheme.typography.labelSmall)
+                                }
+                                TextButton(onClick = { db.deleteReminder(r.id); reminders = db.reminders() }) { Text("Usuń", color = Orange) }
                             }
                         }
                     }
@@ -332,6 +364,14 @@ fun KociSwiat(db: CatDatabase) {
         onDismiss = { settingsOpen = false }
     )
     if (aboutOpen) AboutDialog(onDismiss = { aboutOpen = false })
+    reminderCat?.let { cat ->
+        ReminderDialog(cat = cat, onDismiss = { reminderCat = null }) { kind, title, date, time, lead ->
+            val id = db.addReminder(cat.id, kind, title, date, time, lead)
+            if (id > 0) scheduleCatReminder(appContext, id, cat.name, kind, title, date, time, lead)
+            reminders = db.reminders()
+            reminderCat = null
+        }
+    }
     if (add) AddCatDialog({ add = false }) { n,b,d,note -> db.addCat(n,b,d,note); refresh(); add = false }
     if (entry && selected != null) EntryDialog({ entry = false }) { kind,value ->
         selected?.let { db.addEntry(it.id,kind,value) }; refresh(); entry = false

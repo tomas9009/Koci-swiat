@@ -113,6 +113,9 @@ try:
 except Exception as error:
  print("Gotowy zbiór zdjęć niedostępny, przechodzę do Wikimedia Commons:",error,flush=True)
 for name,cat in BREEDS.items():
+ if os.path.exists(os.path.join(OUT,name+".jpg")):
+  print("Zdjęcie już pobrane z otwartego zbioru:",name,flush=True)
+  continue
  print("Szukam:",cat, flush=True)
  try:
   data=api({"action":"query","generator":"categorymembers","gcmtitle":cat,"gcmtype":"file","gcmlimit":"100","prop":"imageinfo","iiprop":"url|size|extmetadata","iiurlwidth":"1400"})

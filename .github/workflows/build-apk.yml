@@ -1,6 +1,10 @@
 
 name: Build Koci-Swiat APK
 
+concurrency:
+  group: koci-swiat-apk
+  cancel-in-progress: true
+
 on:
   workflow_dispatch:
   push:

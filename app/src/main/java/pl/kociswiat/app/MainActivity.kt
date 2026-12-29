@@ -1,6 +1,20 @@
 package pl.kociswiat.app
 
 import android.net.Uri
+import android.Manifest
+import android.app.AlarmManager
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
+import java.text.SimpleDateFormat
+import java.util.Locale
 import android.os.Bundle
 import android.widget.ImageView
 import android.graphics.BitmapFactory
@@ -79,6 +93,47 @@ private val breedList = listOf(
     BreedInfo("Kot bengalski", "Pochodzenie: rasa rozwijana w Stanach Zjednoczonych z udziałem kotów domowych i azjatyckiego kota lamparciego w odległych pokoleniach. Wygląd: atletyczna sylwetka, krótka, lśniąca sierść z charakterystycznymi rozetami lub marmurkowym wzorem. Charakter: energiczny, ciekawski, inteligentny i często bardzo aktywny. Pielęgnacja: krótka sierść jest łatwa w utrzymaniu. Aktywność: potrzebuje intensywnej codziennej zabawy, wspinania, zabawek węchowych i zajęć umysłowych. Zdrowie: pytaj o badania genetyczne i kardiologiczne zalecane dla linii hodowlanej.", "breed_bengal"),
     BreedInfo("Kot abisyński", "Pochodzenie: nazwa nawiązuje do Abisynii, choć historia rasy jest złożona. Wygląd: średniej wielkości, smukły i muskularny kot z dużymi uszami; krótka sierść ma charakterystyczne pręgowanie typu ticking, czyli kilka odcieni na pojedynczym włosie. Charakter: żywy, ciekawski, inteligentny i chętny do uczestniczenia w codziennym życiu domowników. Pielęgnacja: krótka sierść nie wymaga skomplikowanych zabiegów. Aktywność: zapewnij wspinaczki, zabawki i zadania umysłowe. Zdrowie: regularne kontrole weterynaryjne i odpowiedzialny dobór hodowli są ważne.", "breed_abyssinian")
 );
+
+private const val REMINDER_CHANNEL_ID = "koci_swiat_reminders"
+private fun reminderTime(date: String, time: String): Long? = try {
+    SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.ROOT).apply { isLenient = false }.parse("$date $time")?.time
+} catch (_: Exception) { null }
+private fun scheduleCatReminder(context: Context, reminderId: Long, catName: String, kind: String, title: String, date: String, time: String, leadMinutes: Int) {
+    val eventTime = reminderTime(date, time) ?: return
+    val triggerAt = eventTime - leadMinutes * 60_000L
+    if (triggerAt <= System.currentTimeMillis()) return
+    val intent = Intent(context, ReminderReceiver::class.java).apply {
+        action = "pl.kociswiat.app.REMINDER_$reminderId"
+        putExtra("reminder_id", reminderId.toInt()); putExtra("cat_name", catName)
+        putExtra("kind", kind); putExtra("title", title); putExtra("event_date", date); putExtra("event_time", time)
+    }
+    val pending = PendingIntent.getBroadcast(context, reminderId.toInt(), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+    alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
+}
+class ReminderReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(NotificationChannel(REMINDER_CHANNEL_ID, "Przypomnienia o kocie", NotificationManager.IMPORTANCE_HIGH))
+        val cat = intent.getStringExtra("cat_name") ?: "Twój kot"
+        val kind = intent.getStringExtra("kind") ?: "Ważny termin"
+        val title = intent.getStringExtra("title") ?: kind
+        val date = intent.getStringExtra("event_date") ?: ""
+        val time = intent.getStringExtra("event_time") ?: ""
+        val notification = NotificationCompat.Builder(context, REMINDER_CHANNEL_ID).setSmallIcon(R.drawable.ic_launcher)
+            .setContentTitle("$kind – $cat").setContentText("$title • $date, $time")
+            .setStyle(NotificationCompat.BigTextStyle().bigText("$title - $cat - Termin: $date, $time"))
+            .setPriority(NotificationCompat.PRIORITY_HIGH).setAutoCancel(true).build()
+        manager.notify(intent.getIntExtra("reminder_id", 1), notification)
+    }
+}
+class ReminderBootReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
+        CatDatabase(context).reminders().forEach { r -> scheduleCatReminder(context, r.id, r.catName, r.kind, r.title, r.date, r.time, r.leadMinutes) }
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

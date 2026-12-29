@@ -70,8 +70,48 @@ def api(p):
  p.update(format="json", maxlag="5")
  url = API + "?" + urllib.parse.urlencode(p)
  return json.loads(fetch(url, timeout=60).decode("utf-8"))
-credits=["Koci Świat – zdjęcia ras kotów","Każda widoczna rasa ma własne zdjęcie; źródła i licencje poniżej.",""]
+credits=["Koci Świat – zdjęcia ras kotów","Zdjęcia pobrane z otwartych źródeł; autorzy i licencje poniżej.",""]
 used_titles=set()
+
+# Szybkie, gotowe zdjęcia z publicznego zbioru Wikimedia z pełnymi metadanymi.
+# Zamiast odpytania Commons osobno dla tych ras, pobieramy wybrany plik bezpośrednio z GitHuba.
+DATASET_API="https://api.github.com/repos/CatInBeard/cat-breeds-dataset/git/trees/main?recursive=1"
+DATASET_RAW="https://raw.githubusercontent.com/CatInBeard/cat-breeds-dataset/main/images/"
+DATASET_META="https://raw.githubusercontent.com/CatInBeard/cat-breeds-dataset/main/images_metadata.csv"
+DATASET_BREEDS={
+ "sphynx":"breed_sphynx",
+ "cornish_rex":"breed_cornish_rex",
+ "devon_rex":"breed_devon_rex",
+ "main_coon":"breed_maine_coon"
+}
+try:
+ tree=json.loads(fetch(DATASET_API).decode("utf-8")).get("tree",[])
+ meta_text=fetch(DATASET_META).decode("utf-8-sig")
+ metadata={}
+ for row in __import__("csv").DictReader(meta_text.splitlines()):
+  metadata[row.get("filename","")]=row
+ for breed,image_name in DATASET_BREEDS.items():
+  candidates=[x for x in tree if x.get("path","").startswith("images/"+breed+"_") and x.get("path","").lower().endswith(".jpg")]
+  candidates.sort(key=lambda x:x.get("size",0),reverse=True)
+  selected=None
+  for item in candidates:
+   filename=item["path"].split("/")[-1]
+   row=metadata.get(filename,{})
+   source=row.get("wikimedia_link","")
+   if source and source not in used_titles and item.get("size",0)>=25000:
+    selected=(item,row,source); break
+  if not selected:
+   print("Zbiór open source nie ma zdjęcia dla:",breed,flush=True)
+   continue
+  item,row,source=selected
+  raw=fetch(DATASET_RAW+urllib.parse.quote(item["path"].split("/")[-1]))
+  if len(raw)<20000: raise RuntimeError("Plik zdjęcia jest niekompletny: "+item["path"])
+  with open(os.path.join(OUT,image_name+".jpg"),"wb") as f:f.write(raw)
+  used_titles.add(source)
+  credits += [image_name,"Plik: "+item["path"].split("/")[-1],"Autor: "+row.get("author","Autor niepodany"),"Licencja: "+row.get("license_type","CC BY-SA 4.0"),"Źródło: "+source,"Informacje o autorze: "+row.get("author_link",""),""]
+  print("Pobrano z gotowego zbioru:",image_name,len(raw),"bytes",flush=True)
+except Exception as error:
+ print("Gotowy zbiór zdjęć niedostępny, przechodzę do Wikimedia Commons:",error,flush=True)
 for name,cat in BREEDS.items():
  print("Szukam:",cat, flush=True)
  try:
@@ -105,5 +145,5 @@ for name,cat in BREEDS.items():
   time.sleep(5.0)
  except Exception as error:
   print("Pominięto rasę bez dostępnego zdjęcia:", name, "-", error, flush=True)
-  time.sleep(60)
+  # Nie wstrzymuj całego budowania na minutę po pojedynczej brakującej rasie.
 with open(os.path.join(ASSETS,"breed_photo_credits.txt"),"w",encoding="utf-8") as f:f.write("\n".join(credits))

@@ -468,16 +468,28 @@ fun KociSwiat(db: CatDatabase) {
 private fun SettingsDialog(theme: String, fontScale: Float, onTheme: (String) -> Unit,
                            onFontScale: (Float) -> Unit, onAbout: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
+        shape = RoundedCornerShape(28.dp),
+        containerColor = CardBg,
+        titleContentColor = Orange,
+        textContentColor = MainText,
+        tonalElevation = 12.dp,
+        
         onDismissRequest = onDismiss,
         title = { Text("Ustawienia aplikacji") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Motyw", fontWeight = FontWeight.Bold)
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     listOf("Ciemny", "Jasny", "Pomarańczowy").forEach { option ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth()
+                                .background(if (theme == option) Orange.copy(alpha = 0.13f) else Color.Transparent, RoundedCornerShape(14.dp))
+                                .padding(horizontal = 8.dp, vertical = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             RadioButton(selected = theme == option, onClick = { onTheme(option) })
-                            Text(option)
+                            Text(option, color = if (theme == option) Orange else MainText,
+                                fontWeight = if (theme == option) FontWeight.SemiBold else FontWeight.Normal)
                         }
                     }
                 }
@@ -498,6 +510,12 @@ private fun SettingsDialog(theme: String, fontScale: Float, onTheme: (String) ->
 @Composable
 private fun AboutDialog(onDismiss: () -> Unit) {
     AlertDialog(
+        shape = RoundedCornerShape(28.dp),
+        containerColor = CardBg,
+        titleContentColor = Orange,
+        textContentColor = MainText,
+        tonalElevation = 12.dp,
+        
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Filled.Pets, contentDescription = null, tint = Orange) },
         title = { Text("Koci Świat") },
@@ -526,6 +544,12 @@ private fun ReminderDialog(cat: Cat, onDismiss: () -> Unit, onSave: (String, Str
     var time by remember { mutableStateOf("10:00") }
     var lead by remember { mutableStateOf(1440) }
     AlertDialog(
+        shape = RoundedCornerShape(28.dp),
+        containerColor = CardBg,
+        titleContentColor = Orange,
+        textContentColor = MainText,
+        tonalElevation = 12.dp,
+        
         onDismissRequest = onDismiss,
         title = { Text("Nowy termin – " + cat.name) },
         text = {
@@ -637,7 +661,13 @@ private fun InfoCard(title: String, body: String) {
 fun AddCatDialog(onDismiss: () -> Unit, onSave: (String,String,String,String) -> Unit) {
     var name by remember { mutableStateOf("") }; var breed by remember { mutableStateOf("") }
     var birth by remember { mutableStateOf("") }; var notes by remember { mutableStateOf("") }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text("Dodaj kota") }, text = {
+    AlertDialog(
+        shape = RoundedCornerShape(28.dp),
+        containerColor = CardBg,
+        titleContentColor = Orange,
+        textContentColor = MainText,
+        tonalElevation = 12.dp,
+        onDismissRequest = onDismiss, title = { Text("Dodaj kota") }, text = {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(name,{name=it},label={Text("Imię kota *")},singleLine=true)
             OutlinedTextField(breed,{breed=it},label={Text("Rasa")},singleLine=true)
@@ -651,7 +681,13 @@ fun AddCatDialog(onDismiss: () -> Unit, onSave: (String,String,String,String) ->
 @Composable
 fun EntryDialog(onDismiss: () -> Unit, onSave: (String,String) -> Unit) {
     var kind by remember { mutableStateOf("Waga") }; var value by remember { mutableStateOf("") }
-    AlertDialog(onDismissRequest=onDismiss,title={Text("Nowy wpis")},text={
+    AlertDialog(
+        shape = RoundedCornerShape(28.dp),
+        containerColor = CardBg,
+        titleContentColor = Orange,
+        textContentColor = MainText,
+        tonalElevation = 12.dp,
+        onDismissRequest=onDismiss,title={Text("Nowy wpis")},text={
         Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
             Text("Rodzaj wpisu")
             Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {

@@ -1,4 +1,4 @@
-import os,re,json,time,html,shutil,urllib.parse,urllib.request,urllib.error
+import os,re,json,time,html,urllib.parse,urllib.request,urllib.error
 API="https://commons.wikimedia.org/w/api.php"
 OUT="app/src/main/res/drawable-nodpi"; ASSETS="app/src/main/assets"
 os.makedirs(OUT,exist_ok=True); os.makedirs(ASSETS,exist_ok=True)
@@ -69,14 +69,15 @@ def api(p):
  p.update(format="json", maxlag="5")
  url = API + "?" + urllib.parse.urlencode(p)
  return json.loads(fetch(url, timeout=60).decode("utf-8"))
-credits=["Koci Świat – zdjęcia ras kotów","Zdjęcia pobierane z Wikimedia Commons; szczegóły licencji poniżej.",""]
+credits=["Koci Świat – zdjęcia ras kotów","Każda rasa ma osobny plik fotograficzny; źródła i licencje poniżej.",""]
+used_titles=set()
 for name,cat in BREEDS.items():
  print("Szukam:",cat)
  data=api({"action":"query","generator":"categorymembers","gcmtitle":cat,"gcmtype":"file","gcmlimit":"100","prop":"imageinfo","iiprop":"url|size|extmetadata","iiurlwidth":"1400"})
  choices=[]
  for p in data.get("query",{}).get("pages",{}).values():
   ii=(p.get("imageinfo") or [{}])[0]; title=p.get("title","")
-  if ii.get("thumburl") and re.search(r"\.(jpg|jpeg|png)$",title,re.I) and ii.get("width",0)>=700 and ii.get("height",0)>=500:
+  if title not in used_titles and ii.get("thumburl") and re.search(r"\.(jpg|jpeg|png)$",title,re.I) and ii.get("width",0)>=700 and ii.get("height",0)>=500:
    choices.append((ii.get("width",0)*ii.get("height",0),title,ii))
  if not choices:
   query=cat.replace("Category:Studio portrait photographs of ","").replace("Category:","").replace(" cats"," cat")
@@ -86,17 +87,9 @@ for name,cat in BREEDS.items():
    if ii.get("thumburl") and re.search(r"\.(jpg|jpeg|png)$",title,re.I) and ii.get("width",0)>=700 and ii.get("height",0)>=500:
     choices.append((ii.get("width",0)*ii.get("height",0),title,ii))
  if not choices:
-  # Commons may temporarily rate-limit CI runners. Keep the catalogue complete
-  # by using a previously downloaded cat photo rather than leaving a blank tile.
-  existing = sorted(f for f in os.listdir(OUT) if f.lower().endswith((".jpg", ".jpeg", ".png")))
-  if not existing:
-   raise RuntimeError("Wikimedia zablokowała pobieranie przed pobraniem pierwszego zdjęcia: " + cat)
-  fallback = existing[(len(credits) // 6) % len(existing)]
-  shutil.copyfile(os.path.join(OUT, fallback), os.path.join(OUT, name + ".jpg"))
-  credits += [name, "Zdjęcie zastępcze: " + fallback, "Uwaga: Wikimedia Commons ograniczyła chwilowo pobieranie; użyto wcześniej pobranego zdjęcia kota.", ""]
-  print("Użyto zdjęcia zastępczego dla", name, "z powodu ograniczenia Wikimedia", flush=True)
-  continue
+  raise RuntimeError("Brak unikalnego zdjęcia dla rasy: "+cat+"; nie używam zdjęć innych ras jako zamienników")
  _,title,ii=max(choices,key=lambda x:x[0])
+ used_titles.add(title)
  raw=fetch(ii["thumburl"], timeout=90)
  if len(raw)<30000: raise RuntimeError("Zdjęcie za małe: "+title)
  with open(os.path.join(OUT,name+".jpg"),"wb") as f:f.write(raw)

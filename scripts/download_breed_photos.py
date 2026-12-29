@@ -1,4 +1,4 @@
-import os,re,json,time,html,urllib.parse,urllib.request
+import os,re,json,time,html,urllib.parse,urllib.request,urllib.error
 API="https://commons.wikimedia.org/w/api.php"
 OUT="app/src/main/res/drawable-nodpi"; ASSETS="app/src/main/assets"
 os.makedirs(OUT,exist_ok=True); os.makedirs(ASSETS,exist_ok=True)
@@ -51,10 +51,24 @@ BREEDS={
 "breed_neva_masquerade":"Category:Neva Masquerade cats",
 "breed_bambino":"Category:Bambino cats",
 "breed_toyger":"Category:Toyger cats"}
+def fetch(url, timeout=60):
+ last_error = None
+ for attempt in range(7):
+  try:
+   req = urllib.request.Request(url, headers={"User-Agent":"KociSwiatAndroid/1.0 (Android cat care app; image attribution included)"})
+   with urllib.request.urlopen(req, timeout=timeout) as response:
+    return response.read()
+  except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError) as error:
+   last_error = error
+   delay = min(60, 3 * (2 ** attempt))
+   print("Serwer Wikimedia chwilowo niedostępny; ponawiam za", delay, "s:", error, flush=True)
+   time.sleep(delay)
+ raise RuntimeError("Nie udało się pobrać danych z Wikimedia Commons: " + str(last_error))
+
 def api(p):
- p.update(format="json")
- req=urllib.request.Request(API+"?"+urllib.parse.urlencode(p),headers={"User-Agent":"KociSwiatAndroid/1.0"})
- with urllib.request.urlopen(req,timeout=45) as r:return json.load(r)
+ p.update(format="json", maxlag="5")
+ url = API + "?" + urllib.parse.urlencode(p)
+ return json.loads(fetch(url, timeout=60).decode("utf-8"))
 credits=["Koci Świat – zdjęcia ras kotów","Zdjęcia pobierane z Wikimedia Commons; szczegóły licencji poniżej.",""]
 for name,cat in BREEDS.items():
  print("Szukam:",cat)
@@ -74,8 +88,7 @@ for name,cat in BREEDS.items():
  if not choices:
   raise RuntimeError("Brak odpowiedniego zdjęcia: "+cat)
  _,title,ii=max(choices,key=lambda x:x[0])
- req=urllib.request.Request(ii["thumburl"],headers={"User-Agent":"KociSwiatAndroid/1.0"})
- with urllib.request.urlopen(req,timeout=60) as r: raw=r.read()
+ raw=fetch(ii["thumburl"], timeout=90)
  if len(raw)<30000: raise RuntimeError("Zdjęcie za małe: "+title)
  with open(os.path.join(OUT,name+".jpg"),"wb") as f:f.write(raw)
  m=ii.get("extmetadata",{})
@@ -84,6 +97,6 @@ for name,cat in BREEDS.items():
  lic=strip(m.get("LicenseShortName",{}).get("value","Licencja na stronie źródłowej"))
  url="https://commons.wikimedia.org/wiki/"+urllib.parse.quote(title.replace(" ","_"))
  credits += [name, "Plik: "+title, "Autor: "+author, "Licencja: "+lic, "Źródło: "+url, ""]
- print("Pobrano",name,len(raw),"bytes")
- time.sleep(.25)
+ print("Pobrano",name,len(raw),"bytes", flush=True)
+ time.sleep(2.0)
 with open(os.path.join(ASSETS,"breed_photo_credits.txt"),"w",encoding="utf-8") as f:f.write("\n".join(credits))

@@ -52,16 +52,16 @@ class MainActivity : ComponentActivity() {
 private data class BreedInfo(val name: String, val description: String, val imageIndex: Int)
 
 private val breedList = listOf(
-    BreedInfo("Kot europejski krótkowłosy", "Zwykle odporny i łatwy w pielęgnacji. Występuje w wielu umaszczeniach."),
-    BreedInfo("Maine Coon", "Duży, łagodny kot o półdługiej sierści. Wymaga regularnego czesania."),
-    BreedInfo("Kot brytyjski krótkowłosy", "Spokojny, niezależny kot o gęstej sierści i mocnej budowie."),
-    BreedInfo("Ragdoll", "Towarzyski i łagodny kot o półdługiej sierści."),
-    BreedInfo("Syjamski", "Aktywny, rozmowny i bardzo kontaktowy kot."),
-    BreedInfo("Perski", "Spokojny kot z długą sierścią. Wymaga częstej pielęgnacji."),
-    BreedInfo("Norweski leśny", "Silny kot o gęstej sierści. Lubi wspinaczkę."),
-    BreedInfo("Sfinks", "Kot bezwłosy, wymagający regularnej pielęgnacji skóry."),
-    BreedInfo("Bengalski", "Energiczny i ciekawski kot o cętkowanym umaszczeniu."),
-    BreedInfo("Abisyński", "Zwinny, aktywny kot o krótkiej sierści.")
+    BreedInfo("Kot europejski krótkowłosy", "Zwykle odporny i łatwy w pielęgnacji. Występuje w wielu umaszczeniach.", 0),
+    BreedInfo("Maine Coon", "Duży, łagodny kot o półdługiej sierści. Wymaga regularnego czesania.", 1),
+    BreedInfo("Kot brytyjski krótkowłosy", "Spokojny, niezależny kot o gęstej sierści i mocnej budowie.", 2),
+    BreedInfo("Ragdoll", "Towarzyski i łagodny kot o półdługiej sierści.", 3),
+    BreedInfo("Syjamski", "Aktywny, rozmowny i bardzo kontaktowy kot.", 4),
+    BreedInfo("Perski", "Spokojny kot z długą sierścią. Wymaga częstej pielęgnacji.", 5),
+    BreedInfo("Norweski leśny", "Silny kot o gęstej sierści. Lubi wspinaczkę.", 6),
+    BreedInfo("Sfinks", "Kot bezwłosy, wymagający regularnej pielęgnacji skóry.", 7),
+    BreedInfo("Bengalski", "Energiczny i ciekawski kot o cętkowanym umaszczeniu.", 8),
+    BreedInfo("Abisyński", "Zwinny, aktywny kot o krótkiej sierści.", 9)
 )
 
 @OptIn(ExperimentalMaterial3Api::class)

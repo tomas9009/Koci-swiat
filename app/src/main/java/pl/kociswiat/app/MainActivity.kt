@@ -354,7 +354,7 @@ fun KociSwiat(db: CatDatabase) {
                     Tile("MOJE KOTY", cats.size.toString(), "🐾", Modifier.weight(1f))
                     Tile("Z WAGĄ", cats.count { it.weight.isNotBlank() }.toString(), "⚖️", Modifier.weight(1f))
                 } }
-                item { Text(when(tab) {
+                if (tab != "Przypomnienia") item { Text(when(tab) {
                     "Koty" -> "Twoje koty"; "Opieka" -> "Centrum opieki"
                     "Historia" -> "Historia"; "Rasy" -> "Katalog ras kotów"
                     else -> tab
@@ -395,7 +395,7 @@ fun KociSwiat(db: CatDatabase) {
                                     val history = db.history(cat.id)
                                     if (history.isEmpty()) Text("Brak wpisów", color = Muted)
                                     history.forEach { Text("• $it", color = Muted) }
-                                    val weights = db.weightHistory(cat.id)
+                                    val weights = db.weightMeasurements(cat.id)
                                     if (weights.size > 1) {
                                         Text("Wykres wagi", color = Orange, fontWeight = FontWeight.Bold)
                                         WeightChart(weights)
@@ -438,7 +438,18 @@ fun KociSwiat(db: CatDatabase) {
                                     }
                                     Button(onClick = { selected = cat; entry = true }, colors = ButtonDefaults.buttonColors(containerColor = Orange, contentColor = Color.Black)) { Text("Dodaj pomiar") }
                                 }
-                                if (weights.size > 1) WeightChart(weights)
+                                if (weights.size > 1) {
+                                    WeightChart(weights)
+                                    Text("Historia pomiarów", color = Orange, fontWeight = FontWeight.Bold)
+                                    weights.asReversed().forEach { measurement ->
+                                        Row(Modifier.fillMaxWidth().background(Color(0xFF292929), RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            Text(measurement.date, color = Muted, modifier = Modifier.weight(1f))
+                                            Text(String.format(Locale.getDefault(), "%.2f kg", measurement.value), color = MainText, fontWeight = FontWeight.SemiBold)
+                                        }
+                                    }
+                                } else if (weights.size == 1) {
+                                    Text("Ostatni pomiar: ${weights.first().date} • ${String.format(Locale.getDefault(), "%.2f kg", weights.first().value)}", color = Muted)
+                                }
                             }
                         }
                     }
@@ -750,24 +761,33 @@ private fun CatPhoto(path: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun WeightChart(values: List<Float>) {
-    Canvas(Modifier.fillMaxWidth().height(130.dp).padding(8.dp)) {
-        if (values.size < 2) return@Canvas
-        val low = (values.minOrNull() ?: 0f) - 0.2f
-        val high = (values.maxOrNull() ?: 1f) + 0.2f
-        val range = (high - low).coerceAtLeast(0.1f)
-        val points = values.mapIndexed { index, value ->
-            androidx.compose.ui.geometry.Offset(
-                x = size.width * index / (values.size - 1),
-                y = size.height - ((value - low) / range * size.height)
-            )
+private fun WeightChart(values: List<WeightMeasurement>) {
+    if (values.isEmpty()) return
+    val low = (values.minOf { it.value } - 0.2f).coerceAtLeast(0f)
+    val high = values.maxOf { it.value } + 0.2f
+    val range = (high - low).coerceAtLeast(0.2f)
+    Column(Modifier.fillMaxWidth().background(CardBg, RoundedCornerShape(14.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text("Masa ciała", color = MainText, fontWeight = FontWeight.SemiBold)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.width(48.dp)) {
+                Text(String.format(Locale.getDefault(), "%.1f kg", high), color = Muted, style = MaterialTheme.typography.labelSmall)
+                Spacer(Modifier.height(48.dp))
+                Text(String.format(Locale.getDefault(), "%.1f kg", low), color = Muted, style = MaterialTheme.typography.labelSmall)
+            }
+            Canvas(Modifier.weight(1f).height(112.dp)) {
+                if (values.size < 2) return@Canvas
+                val points = values.mapIndexed { index, item -> androidx.compose.ui.geometry.Offset(x = size.width * index / (values.size - 1), y = size.height - ((item.value - low) / range * size.height)) }
+                for (i in 0..2) { val y = size.height * i / 2f; drawLine(Muted.copy(alpha = 0.22f), androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Offset(size.width, y), strokeWidth = 1f) }
+                val path = Path().apply { moveTo(points.first().x, points.first().y); points.drop(1).forEach { lineTo(it.x, it.y) } }
+                drawPath(path, Orange, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 4f)); points.forEach { drawCircle(Orange, radius = 5f, center = it) }
+            }
         }
-        val path = Path().apply {
-            moveTo(points.first().x, points.first().y)
-            points.drop(1).forEach { lineTo(it.x, it.y) }
+        Row(Modifier.fillMaxWidth().padding(start = 48.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(values.first().date, color = Muted, style = MaterialTheme.typography.labelSmall)
+            if (values.size > 2) Text(values[values.size / 2].date, color = Muted, style = MaterialTheme.typography.labelSmall)
+            Text(values.last().date, color = Muted, style = MaterialTheme.typography.labelSmall)
         }
-        drawPath(path, Orange, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 5f))
-        points.forEach { drawCircle(Orange, radius = 6f, center = it) }
+        Text("Data pomiaru • masa w kilogramach", color = Muted, style = MaterialTheme.typography.labelSmall)
     }
 }
 

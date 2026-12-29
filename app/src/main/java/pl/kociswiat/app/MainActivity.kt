@@ -607,7 +607,7 @@ fun KociSwiat(db: CatDatabase) {
                     }
                 }
                 "Przypomnienia" -> {
-                    item { InfoCard("Ważne terminy", "Dodaj wizytę u weterynarza lub szczepienie. Telefon przypomni Ci przed wybranym terminem.") }
+                    item { InfoCard("Ważne terminy", "Dodaj przypomnienia o lekach, wizytach u groomera, weterynarza i szczepieniach. Telefon powiadomi Cię przed wybranym terminem.") }
                     if (cats.isEmpty()) item { InfoCard("Dodaj kota", "Najpierw utwórz profil kota.") }
                     items(cats, key = { "reminder-cat-" + it.id }) { cat ->
                         Card(colors = CardDefaults.cardColors(containerColor = CardBg), shape = RoundedCornerShape(16.dp)) {
@@ -792,18 +792,26 @@ private fun ReminderDialog(cat: Cat, onDismiss: () -> Unit, onSave: (String, Str
         title = { Text("Nowy termin – " + cat.name) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                Text("Rodzaj terminu", fontWeight = FontWeight.Bold)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("Szczepienie", "Wizyta u weterynarza").forEach { option ->
-                        FilterChip(selected = kind == option, onClick = { kind = option }, label = { Text(option) })
+                Text("Rodzaj przypomnienia", fontWeight = FontWeight.Bold)
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    listOf(
+                        listOf("Szczepienie", "Wizyta u weterynarza"),
+                        listOf("Podanie leku", "Wizyta u groomera")
+                    ).forEach { options ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            options.forEach { option ->
+                                FilterChip(selected = kind == option, onClick = { kind = option },
+                                    label = { Text(option) })
+                            }
+                        }
                     }
                 }
                 OutlinedTextField(value = title, onValueChange = { title = it },
-                    label = { Text("Opis terminu") }, placeholder = { Text("Np. szczepienie przypominające") },
+                    label = { Text("Opis terminu") }, placeholder = { Text(when (kind) { "Podanie leku" -> "Np. podać 1 tabletkę"; "Wizyta u groomera" -> "Np. strzyżenie i czesanie"; "Wizyta u weterynarza" -> "Np. kontrola zdrowia"; else -> "Np. szczepienie przypominające" }) },
                     singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(
                     value = date, onValueChange = {}, readOnly = true,
-                    label = { Text("Data wizyty") }, placeholder = { Text("Wybierz dzień z kalendarza") },
+                    label = { Text(if (kind == "Podanie leku") "Data podania leku" else "Data terminu") }, placeholder = { Text("Wybierz dzień z kalendarza") },
                     trailingIcon = { IconButton(onClick = { datePickerOpen = true }) { Icon(Icons.Filled.History, contentDescription = "Otwórz kalendarz", tint = Orange) } },
                     modifier = Modifier.fillMaxWidth()
                 )

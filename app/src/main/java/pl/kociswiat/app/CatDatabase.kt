@@ -8,6 +8,13 @@ import android.database.sqlite.SQLiteOpenHelper
 data class Cat(val id: Long, val name: String, val breed: String, val birth: String, val notes: String, val weight: String, val photoPath: String = "")
 
 class CatDatabase(private val appContext: Context) : SQLiteOpenHelper(appContext, "koci_swiat.db", null, 2) {
+    fun loadTheme(): String = appContext.getSharedPreferences("koci_swiat_settings", Context.MODE_PRIVATE)
+        .getString("theme", "Ciemny") ?: "Ciemny"
+
+    fun saveTheme(theme: String) {
+        appContext.getSharedPreferences("koci_swiat_settings", Context.MODE_PRIVATE)
+            .edit().putString("theme", theme).apply()
+    }
     fun keepPhotoPermission(uri: android.net.Uri) {
         appContext.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }

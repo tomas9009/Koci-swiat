@@ -139,7 +139,6 @@ private fun reminderTime(date: String, time: String): Long? = try {
 private fun scheduleCatReminder(context: Context, reminderId: Long, catName: String, kind: String, title: String, date: String, time: String, leadMinutes: Int) {
     val eventTime = reminderTime(date, time) ?: return
     val triggerAt = eventTime - leadMinutes * 60_000L
-    if (triggerAt <= System.currentTimeMillis()) return
     val intent = Intent(context, ReminderReceiver::class.java).apply {
         action = "pl.kociswiat.app.REMINDER_$reminderId"
         putExtra("reminder_id", reminderId.toInt()); putExtra("cat_name", catName)
@@ -147,7 +146,20 @@ private fun scheduleCatReminder(context: Context, reminderId: Long, catName: Str
     }
     val pending = PendingIntent.getBroadcast(context, reminderId.toInt(), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-    alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
+    if (triggerAt <= System.currentTimeMillis()) {
+        alarm.cancel(pending)
+        return
+    }
+    // Exact alarms are used only when Android allows them; otherwise keep a Doze-aware fallback.
+    try {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarm.canScheduleExactAlarms()) {
+            alarm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
+        } else {
+            alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
+        }
+    } catch (_: SecurityException) {
+        alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
+    }
 }
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -168,8 +180,11 @@ class ReminderReceiver : BroadcastReceiver() {
 }
 class ReminderBootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
-        CatDatabase(context).reminders().forEach { r -> scheduleCatReminder(context, r.id, r.catName, r.kind, r.title, r.date, r.time, r.leadMinutes) }
+        if (intent.action != Intent.ACTION_BOOT_COMPLETED &&
+            intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
+        CatDatabase(context).reminders().forEach { r ->
+            scheduleCatReminder(context, r.id, r.catName, r.kind, r.title, r.date, r.time, r.leadMinutes)
+        }
     }
 }
 
@@ -188,6 +203,30 @@ fun KociSwiat(db: CatDatabase) {
     var reminderCat by remember { mutableStateOf<Cat?>(null) }
     var reminders by remember { mutableStateOf(db.reminders()) }
     val appContext = androidx.compose.ui.platform.LocalContext.current
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        appContext.getSharedPreferences("koci_swiat_settings", Context.MODE_PRIVATE)
+            .edit().putBoolean("notifications_permission_granted", granted).apply()
+    }
+
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= 33) {
+            val prefs = appContext.getSharedPreferences("koci_swiat_settings", Context.MODE_PRIVATE)
+            val alreadyAsked = prefs.getBoolean("notifications_permission_requested", false)
+            val granted = ContextCompat.checkSelfPermission(
+                appContext, Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!granted && !alreadyAsked) {
+                prefs.edit().putBoolean("notifications_permission_requested", true).apply()
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+        // Restore pending reminders when the app is opened after an update or a stopped process.
+        db.reminders().forEach { r ->
+            scheduleCatReminder(appContext, r.id, r.catName, r.kind, r.title, r.date, r.time, r.leadMinutes)
+        }
+    }
 
     fun refresh() {
         cats = db.cats()

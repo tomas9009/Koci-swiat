@@ -18,6 +18,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Download individual high-resolution breed photos
+        run: python3 scripts/download_breed_photos.py
       - name: Build APK
         run: gradle assembleDebug
       - uses: actions/upload-artifact@v4

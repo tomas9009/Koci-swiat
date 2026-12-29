@@ -7,7 +7,9 @@ import android.database.sqlite.SQLiteOpenHelper
 
 data class Cat(val id: Long, val name: String, val breed: String, val birth: String, val notes: String, val weight: String, val photoPath: String = "")
 
-class CatDatabase(private val appContext: Context) : SQLiteOpenHelper(appContext, "koci_swiat.db", null, 2) {
+data class CatReminder(val id: Long, val catId: Long, val catName: String, val kind: String, val title: String, val date: String, val time: String, val leadMinutes: Int)
+
+class CatDatabase(private val appContext: Context) : SQLiteOpenHelper(appContext, "koci_swiat.db", null, 3) {
     fun loadTheme(): String = appContext.getSharedPreferences("koci_swiat_settings", Context.MODE_PRIVATE)
         .getString("theme", "Ciemny") ?: "Ciemny"
 
@@ -31,6 +33,7 @@ class CatDatabase(private val appContext: Context) : SQLiteOpenHelper(appContext
         db.execSQL("CREATE TABLE cats(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, breed TEXT, birth TEXT, notes TEXT, weight TEXT, photo_path TEXT NOT NULL DEFAULT '')")
         db.execSQL("CREATE TABLE entries(id INTEGER PRIMARY KEY AUTOINCREMENT, cat_id INTEGER NOT NULL, kind TEXT NOT NULL, value TEXT NOT NULL, created_at TEXT NOT NULL)")
         db.execSQL("CREATE INDEX entries_cat_id_idx ON entries(cat_id)")
+        db.execSQL("CREATE TABLE reminders(id INTEGER PRIMARY KEY AUTOINCREMENT, cat_id INTEGER NOT NULL, kind TEXT NOT NULL, title TEXT NOT NULL, date TEXT NOT NULL, time TEXT NOT NULL, lead_minutes INTEGER NOT NULL DEFAULT 1440, notified INTEGER NOT NULL DEFAULT 0)")
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -38,6 +41,29 @@ class CatDatabase(private val appContext: Context) : SQLiteOpenHelper(appContext
             db.execSQL("ALTER TABLE cats ADD COLUMN photo_path TEXT NOT NULL DEFAULT ''")
             db.execSQL("CREATE INDEX IF NOT EXISTS entries_cat_id_idx ON entries(cat_id)")
         }
+        if (oldVersion < 3) {
+            db.execSQL("CREATE TABLE reminders(id INTEGER PRIMARY KEY AUTOINCREMENT, cat_id INTEGER NOT NULL, kind TEXT NOT NULL, title TEXT NOT NULL, date TEXT NOT NULL, time TEXT NOT NULL, lead_minutes INTEGER NOT NULL DEFAULT 1440, notified INTEGER NOT NULL DEFAULT 0)")
+        }
+    }
+
+    fun addReminder(catId: Long, kind: String, title: String, date: String, time: String, leadMinutes: Int): Long {
+        val v = ContentValues().apply {
+            put("cat_id", catId); put("kind", kind); put("title", title)
+            put("date", date); put("time", time); put("lead_minutes", leadMinutes); put("notified", 0)
+        }
+        return writableDatabase.insert("reminders", null, v)
+    }
+
+    fun reminders(): List<CatReminder> {
+        val rows = mutableListOf<CatReminder>()
+        readableDatabase.rawQuery("SELECT r.id,r.cat_id,c.name,r.kind,r.title,r.date,r.time,r.lead_minutes FROM reminders r JOIN cats c ON c.id=r.cat_id ORDER BY r.date,r.time", null).use { c ->
+            while (c.moveToNext()) rows += CatReminder(c.getLong(0), c.getLong(1), c.getString(2), c.getString(3), c.getString(4), c.getString(5), c.getString(6), c.getInt(7))
+        }
+        return rows
+    }
+
+    fun deleteReminder(id: Long) {
+        writableDatabase.delete("reminders", "id=?", arrayOf(id.toString()))
     }
 
     fun cats(): List<Cat> {

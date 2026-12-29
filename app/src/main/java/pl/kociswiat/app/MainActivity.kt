@@ -649,13 +649,11 @@ private fun ReminderDialog(cat: Cat, onDismiss: () -> Unit, onSave: (String, Str
     var date by remember { mutableStateOf("") }
     var time by remember { mutableStateOf("10:00") }
     var lead by remember { mutableStateOf(1440) }
+    var datePickerOpen by remember { mutableStateOf(false) }
+    val datePickerState = rememberDatePickerState()
     AlertDialog(
-        shape = RoundedCornerShape(28.dp),
-        containerColor = CardBg,
-        titleContentColor = Orange,
-        textContentColor = MainText,
-        tonalElevation = 12.dp,
-        
+        shape = RoundedCornerShape(28.dp), containerColor = CardBg,
+        titleContentColor = Orange, textContentColor = MainText, tonalElevation = 12.dp,
         onDismissRequest = onDismiss,
         title = { Text("Nowy termin – " + cat.name) },
         text = {
@@ -666,15 +664,24 @@ private fun ReminderDialog(cat: Cat, onDismiss: () -> Unit, onSave: (String, Str
                         FilterChip(selected = kind == option, onClick = { kind = option }, label = { Text(option) })
                     }
                 }
-                OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Opis (np. szczepienie przeciw wściekliźnie)") }, singleLine = true)
-                OutlinedTextField(value = date, onValueChange = { date = it }, label = { Text("Data (RRRR-MM-DD)") }, placeholder = { Text("2027-03-15") }, singleLine = true)
-                OutlinedTextField(value = time, onValueChange = { time = it }, label = { Text("Godzina (GG:MM)") }, placeholder = { Text("10:00") }, singleLine = true)
-                Text("Powiadom mnie", fontWeight = FontWeight.Bold)
+                OutlinedTextField(value = title, onValueChange = { title = it },
+                    label = { Text("Opis terminu") }, placeholder = { Text("Np. szczepienie przypominające") },
+                    singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(
+                    value = date, onValueChange = {}, readOnly = true,
+                    label = { Text("Data wizyty") }, placeholder = { Text("Wybierz dzień z kalendarza") },
+                    trailingIcon = { IconButton(onClick = { datePickerOpen = true }) { Icon(Icons.Filled.History, contentDescription = "Otwórz kalendarz", tint = Orange) } },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(value = time, onValueChange = { input -> time = input.filter { it.isDigit() || it == ':' }.take(5) },
+                    label = { Text("Godzina") }, placeholder = { Text("10:00") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Text("Kiedy przypomnieć?", fontWeight = FontWeight.Bold)
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     listOf("Tydzień wcześniej" to 10080, "Dzień wcześniej" to 1440, "Godzinę wcześniej" to 60, "W chwili terminu" to 0).forEach { (label, minutes) ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth().background(if (lead == minutes) Orange.copy(alpha = 0.10f) else Color.Transparent, RoundedCornerShape(12.dp)).padding(horizontal = 8.dp)) {
                             RadioButton(selected = lead == minutes, onClick = { lead = minutes })
-                            Text(label)
+                            Text(label, color = if (lead == minutes) Orange else MainText, fontWeight = if (lead == minutes) FontWeight.SemiBold else FontWeight.Normal)
                         }
                     }
                 }
@@ -682,10 +689,25 @@ private fun ReminderDialog(cat: Cat, onDismiss: () -> Unit, onSave: (String, Str
             }
         },
         confirmButton = {
-            TextButton(enabled = title.isNotBlank() && date.matches(Regex("\\d{4}-\\d{2}-\\d{2}")) && time.matches(Regex("\\d{2}:\\d{2}")), onClick = { onSave(kind, title.trim(), date, time, lead) }) { Text("Zapisz termin") }
+            TextButton(enabled = title.isNotBlank() && date.matches(Regex("\\d{4}-\\d{2}-\\d{2}")) && time.matches(Regex("\\d{2}:\\d{2}")),
+                onClick = { onSave(kind, title.trim(), date, time, lead) }) { Text("Zapisz termin") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Anuluj") } }
     )
+    if (datePickerOpen) {
+        DatePickerDialog(
+            onDismissRequest = { datePickerOpen = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    datePickerState.selectedDateMillis?.let { millis ->
+                        date = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }.format(java.util.Date(millis))
+                    }
+                    datePickerOpen = false
+                }) { Text("Wybierz", color = Orange) }
+            },
+            dismissButton = { TextButton(onClick = { datePickerOpen = false }) { Text("Anuluj") } }
+        ) { DatePicker(state = datePickerState, showModeToggle = false) }
+    }
 }
 
 @Composable
@@ -790,23 +812,51 @@ private fun InfoCard(title: String, body: String) {
 
 @Composable
 fun AddCatDialog(onDismiss: () -> Unit, onSave: (String,String,String,String) -> Unit) {
-    var name by remember { mutableStateOf("") }; var breed by remember { mutableStateOf("") }
-    var birth by remember { mutableStateOf("") }; var notes by remember { mutableStateOf("") }
+    var name by remember { mutableStateOf("") }
+    var breed by remember { mutableStateOf("") }
+    var birth by remember { mutableStateOf("") }
+    var notes by remember { mutableStateOf("") }
+    var birthPickerOpen by remember { mutableStateOf(false) }
+    val birthPickerState = rememberDatePickerState()
     AlertDialog(
-        shape = RoundedCornerShape(28.dp),
-        containerColor = CardBg,
-        titleContentColor = Orange,
-        textContentColor = MainText,
-        tonalElevation = 12.dp,
-        onDismissRequest = onDismiss, title = { Text("Dodaj kota") }, text = {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(name,{name=it},label={Text("Imię kota *")},singleLine=true)
-            OutlinedTextField(breed,{breed=it},label={Text("Rasa")},singleLine=true)
-            OutlinedTextField(birth,{birth=it},label={Text("Data urodzenia")},singleLine=true)
-            OutlinedTextField(notes,{notes=it},label={Text("Opis / notatki")})
-        }
-    }, confirmButton = { TextButton(enabled=name.isNotBlank(),onClick={onSave(name.trim(),breed,birth,notes)}) { Text("Zapisz") } },
-        dismissButton = { TextButton(onClick=onDismiss) { Text("Anuluj") } })
+        shape = RoundedCornerShape(28.dp), containerColor = CardBg,
+        titleContentColor = Orange, textContentColor = MainText, tonalElevation = 12.dp,
+        onDismissRequest = onDismiss,
+        title = { Text("Dodaj swojego kota") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Podstawowe informacje", color = Orange, fontWeight = FontWeight.Bold)
+                OutlinedTextField(name,{name=it},label={Text("Jak ma na imię? *")},placeholder={Text("Np. Miś")},singleLine=true, modifier=Modifier.fillMaxWidth())
+                OutlinedTextField(breed,{breed=it},label={Text("Rasa kota")},placeholder={Text("Np. Maine Coon lub dachowiec")},singleLine=true, modifier=Modifier.fillMaxWidth())
+                OutlinedTextField(
+                    birth, onValueChange = {}, readOnly = true,
+                    label = { Text("Data urodzenia") }, placeholder = { Text("Wybierz datę z kalendarza") },
+                    trailingIcon = { IconButton(onClick = { birthPickerOpen = true }) { Icon(Icons.Filled.History, contentDescription = "Wybierz datę", tint = Orange) } },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text("Poznajmy Twojego kota", color = Orange, fontWeight = FontWeight.Bold)
+                OutlinedTextField(notes,{notes=it},label={Text("Opis, charakter i ulubione rzeczy")},
+                    placeholder={Text("Jaki ma charakter? Co lubi? Na co uważać?")},
+                    minLines=3, modifier=Modifier.fillMaxWidth())
+            }
+        },
+        confirmButton = { TextButton(enabled=name.isNotBlank(),onClick={onSave(name.trim(),breed,birth,notes)}) { Text("Zapisz") } },
+        dismissButton = { TextButton(onClick=onDismiss) { Text("Anuluj") } }
+    )
+    if (birthPickerOpen) {
+        DatePickerDialog(
+            onDismissRequest = { birthPickerOpen = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    birthPickerState.selectedDateMillis?.let { millis ->
+                        birth = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }.format(java.util.Date(millis))
+                    }
+                    birthPickerOpen = false
+                }) { Text("Wybierz", color = Orange) }
+            },
+            dismissButton = { TextButton(onClick = { birthPickerOpen = false }) { Text("Anuluj") } }
+        ) { DatePicker(state = birthPickerState, showModeToggle = false) }
+    }
 }
 
 @Composable
@@ -820,10 +870,19 @@ fun EntryDialog(onDismiss: () -> Unit, onSave: (String,String) -> Unit) {
         tonalElevation = 12.dp,
         onDismissRequest=onDismiss,title={Text("Nowy wpis")},text={
         Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
-            Text("Rodzaj wpisu")
-            Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+            Text("Wybierz kategorię", color = Orange, fontWeight = FontWeight.Bold)
+            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 listOf("Waga","Karmienie","Zdrowie").forEach { label ->
-                    FilterChip(selected=kind==label,onClick={kind=label},label={Text(label)})
+                    Row(
+                        modifier = Modifier.fillMaxWidth()
+                            .background(if (kind == label) Orange.copy(alpha = 0.12f) else CardBg, RoundedCornerShape(13.dp))
+                            .padding(horizontal = 9.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RadioButton(selected = kind == label, onClick = { kind = label })
+                        Text(label, color = if (kind == label) Orange else MainText,
+                            fontWeight = if (kind == label) FontWeight.Bold else FontWeight.Normal)
+                    }
                 }
             }
             OutlinedTextField(value,{value=it},label={Text(if(kind=="Waga") "Waga (np. 4,2 kg)" else "Opis wpisu")})

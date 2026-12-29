@@ -249,7 +249,7 @@ fun KociSwiat(db: CatDatabase) {
                     shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
                     Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("WITAJ W KOCI-ŚWIECIE", color = Orange, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                            Text("WITAJ W KOCIM ŚWIECIE", color = Orange, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
                             Spacer(Modifier.height(7.dp))
                             Text("Dbaj o swojego\nmruczka każdego dnia.", fontWeight = FontWeight.Bold,
                                 style = MaterialTheme.typography.titleLarge)

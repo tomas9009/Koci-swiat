@@ -141,6 +141,9 @@ private val translations = mapOf(
         "Koty" to "Cats",
         "Rasy" to "Breeds",
         "Nowy termin – " to "New reminder – ",
+        "Brak pomiaru" to "No measurement",
+        "Brak pomiaru wagi" to "No weight measurement",
+        "Ostatnia waga: " to "Last weight: ",
     ),
     "de" to mapOf(
         "Ustawienia aplikacji" to "App-Einstellungen", "Język aplikacji" to "App-Sprache", "Motyw" to "Design",
@@ -222,6 +225,9 @@ private val translations = mapOf(
         "Koty" to "Katzen",
         "Rasy" to "Rassen",
         "Nowy termin – " to "Neue Erinnerung – ",
+        "Brak pomiaru" to "Keine Messung",
+        "Brak pomiaru wagi" to "Keine Gewichtsmessung",
+        "Ostatnia waga: " to "Letztes Gewicht: ",
     ),
     "cs" to mapOf(
         "Ustawienia aplikacji" to "Nastavení aplikace", "Język aplikacji" to "Jazyk aplikace", "Motyw" to "Motiv",
@@ -303,6 +309,9 @@ private val translations = mapOf(
         "Koty" to "Kočky",
         "Rasy" to "Plemena",
         "Nowy termin – " to "Nové připomenutí – ",
+        "Brak pomiaru" to "Bez měření",
+        "Brak pomiaru wagi" to "Žádné měření hmotnosti",
+        "Ostatnia waga: " to "Poslední hmotnost: ",
     )
 )
 private fun tr(value: String): String = translations[activeLanguage]?.get(value) ?: value
@@ -559,7 +568,7 @@ fun KociSwiat(db: CatDatabase) {
                         Box(Modifier.fillMaxWidth().height(heroHeight).clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))) {
                             if (heroId != 0) {
                                 Image(bitmap = BitmapFactory.decodeResource(appContext.resources, heroId)!!.asImageBitmap(),
-                                    contentDescription = "Kot na stronie głównej", modifier = Modifier.fillMaxSize(),
+                                    contentDescription = tr("Kot na stronie głównej"), modifier = Modifier.fillMaxSize(),
                                     contentScale = androidx.compose.ui.layout.ContentScale.Crop)
                             } else Box(Modifier.fillMaxSize().background(Color(0xFF382517)))
                             Box(Modifier.fillMaxSize().background(
@@ -578,7 +587,7 @@ fun KociSwiat(db: CatDatabase) {
                                 Spacer(Modifier.width(10.dp))
                                 Text(tr("Koci Świat"), color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.headlineSmall)
                                 Spacer(Modifier.weight(1f))
-                                IconButton(onClick = { settingsOpen = true }) { Icon(Icons.Filled.Settings, contentDescription = "Ustawienia", tint = Color.White) }
+                                IconButton(onClick = { settingsOpen = true }) { Icon(Icons.Filled.Settings, contentDescription = tr("Ustawienia"), tint = Color.White) }
                             }
                             Text(tr("Twój pomocnik w opiece nad kotem"), color = Color.White,
                                 modifier = Modifier.align(Alignment.BottomStart).padding(17.dp),
@@ -602,22 +611,22 @@ fun KociSwiat(db: CatDatabase) {
                     }
                 }
             } else {
-                item { Text(when(tab) {
+                item { Text(tr(when(tab) {
                     "Koty" -> "Moje koty"; "Karmienie" -> "Karmienie"; "Waga" -> "Waga"
                     "Więcej" -> "Więcej"; "Zdrowie" -> "Zdrowie"; "Przypomnienia" -> "Przypomnienia"
                     "Historia" -> "Historia"; else -> "Rasy kotów"
-                }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) }
+                }), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) }
             }
             if (tab != "Start") {
                 item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Tile(tr("MOJE KOTY"), cats.size.toString(), "🐾", Modifier.weight(1f))
                     Tile(tr("Z WAGĄ"), cats.count { it.weight.isNotBlank() }.toString(), "⚖️", Modifier.weight(1f))
                 } }
-                if (tab != "Przypomnienia") item { Text(when(tab) {
+                if (tab != "Przypomnienia") item { Text(tr(when(tab) {
                     "Koty" -> "Twoje koty"; "Opieka" -> "Centrum opieki"
                     "Historia" -> "Historia"; "Rasy" -> "Katalog ras kotów"
                     else -> tab
-                }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) }
+                }), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) }
             }
 
             when (tab) {
@@ -793,7 +802,7 @@ fun KociSwiat(db: CatDatabase) {
                                     Spacer(Modifier.width(10.dp))
                                     Column(Modifier.weight(1f)) {
                                         Text(cat.name, fontWeight = FontWeight.Bold)
-                                        Text(if (cat.weight.isBlank()) "Brak pomiaru" else cat.weight, color = Orange)
+                                        Text(if (cat.weight.isBlank()) tr("Brak pomiaru") else cat.weight, color = Orange)
                                     }
                                     Button(onClick = { selected = cat; entry = true }, colors = ButtonDefaults.buttonColors(containerColor = Orange, contentColor = Color.Black)) { Text(tr("Dodaj pomiar")) }
                                 }
@@ -807,7 +816,7 @@ fun KociSwiat(db: CatDatabase) {
                                         }
                                     }
                                 } else if (weights.size == 1) {
-                                    Text("Ostatni pomiar: ${weights.first().date} • ${String.format(Locale.getDefault(), "%.2f kg", weights.first().value)}", color = Muted)
+                                    Text(tr("Ostatni pomiar: ") + "${weights.first().date} • ${String.format(Locale.getDefault(), "%.2f kg", weights.first().value)}", color = Muted)
                                 }
                             }
                         }
@@ -846,7 +855,7 @@ fun KociSwiat(db: CatDatabase) {
                         Card(colors = CardDefaults.cardColors(containerColor = CardBg)) {
                             Column(Modifier.padding(14.dp)) {
                                 Text(cat.name, fontWeight = FontWeight.Bold)
-                                Text(if (cat.weight.isBlank()) "Brak pomiaru wagi" else "Ostatnia waga: ${cat.weight}", color = Muted)
+                                Text(if (cat.weight.isBlank()) tr("Brak pomiaru wagi") else tr("Ostatnia waga: ") + cat.weight, color = Muted)
                                 TextButton(onClick = { selected = cat; tab = "Koty"; entry = true }) { Text(tr("Dodaj wpis"), color = Orange) }
                             }
                         }
@@ -1295,7 +1304,7 @@ fun EntryDialog(onDismiss: () -> Unit, onSave: (String,String) -> Unit) {
                     }
                 }
             }
-            OutlinedTextField(value,{value=it},label={Text(if(kind=="Waga") "Waga (np. 4,2 kg)" else "Opis wpisu")})
+            OutlinedTextField(value,{value=it},label={Text(tr(if(kind=="Waga") "Waga (np. 4,2 kg)" else "Opis wpisu"))})
         }
     },confirmButton={TextButton(enabled=value.isNotBlank(),onClick={onSave(kind,value.trim())}){Text(tr("Zapisz"))}},
         dismissButton={TextButton(onClick=onDismiss){Text(tr("Anuluj"))}})

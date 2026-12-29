@@ -136,6 +136,13 @@ private const val REMINDER_CHANNEL_ID = "koci_swiat_reminders"
 private fun reminderTime(date: String, time: String): Long? = try {
     SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.ROOT).apply { isLenient = false }.parse("$date $time")?.time
 } catch (_: Exception) { null }
+private fun reminderLeadLabel(minutes: Int): String = when (minutes) {
+    10080 -> "1 tydzień przed"
+    1440 -> "1 dzień przed"
+    60 -> "1 godzinę przed"
+    0 -> "w chwili terminu"
+    else -> "$minutes min przed"
+}
 private fun scheduleCatReminder(context: Context, reminderId: Long, catName: String, kind: String, title: String, date: String, time: String, leadMinutes: Int) {
     val eventTime = reminderTime(date, time) ?: return
     val triggerAt = eventTime - leadMinutes * 60_000L
@@ -387,7 +394,7 @@ fun KociSwiat(db: CatDatabase) {
                                     Text(r.kind + ": " + r.catName, fontWeight = FontWeight.Bold)
                                     Text(r.title, color = Muted)
                                     Text(r.date + " • " + r.time, color = Orange)
-                                    Text("Powiadomienie: " + r.leadMinutes + " min wcześniej", color = Muted, style = MaterialTheme.typography.labelSmall)
+                                    Text("Powiadomienie: " + reminderLeadLabel(r.leadMinutes), color = Muted, style = MaterialTheme.typography.labelSmall)
                                 }
                                 TextButton(onClick = { db.deleteReminder(r.id); reminders = db.reminders() }) { Text("Usuń", color = Orange) }
                             }

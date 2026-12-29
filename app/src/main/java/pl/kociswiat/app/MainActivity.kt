@@ -384,9 +384,18 @@ fun KociSwiat(db: CatDatabase) {
                                 shape = RoundedCornerShape(16.dp)) {
                                 Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Text("PROFIL KOTA", color = Orange, fontWeight = FontWeight.Bold)
-                                    CatPhoto(cat.photoPath, Modifier.fillMaxWidth().height(180.dp))
-                                    if (cat.birth.isNotBlank()) Text("Data urodzenia: ${cat.birth}")
-                                    if (cat.notes.isNotBlank()) Text(cat.notes, color = Muted)
+                                    CatPhoto(cat.photoPath, Modifier.fillMaxWidth().height(230.dp).clip(RoundedCornerShape(14.dp)))
+                                    Column(Modifier.fillMaxWidth().background(CardBg, RoundedCornerShape(14.dp)).padding(12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Text(cat.name, color = MainText, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
+                                        if (cat.breed.isNotBlank()) Text("Rasa: ${cat.breed}", color = Muted)
+                                        if (cat.birth.isNotBlank()) Text("Data urodzenia: ${cat.birth}", color = Muted)
+                                        if (cat.notes.isNotBlank()) {
+                                            Text("Opis kota", color = Orange, fontWeight = FontWeight.SemiBold)
+                                            Text(cat.notes, color = MainText)
+                                        }
+                                        if (cat.weight.isNotBlank()) Text("Aktualna waga: ${cat.weight}", color = Orange, fontWeight = FontWeight.SemiBold)
+                                    }
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         Button(onClick = { photoPicker.launch(arrayOf("image/*")) }) { Text("Dodaj zdjęcie") }
                                         OutlinedButton(onClick = { entry = true }) { Text("Dodaj wpis") }

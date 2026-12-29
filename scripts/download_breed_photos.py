@@ -60,7 +60,7 @@ def fetch(url, timeout=60):
     return response.read()
   except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError) as error:
    last_error = error
-   delay = min(60, 3 * (2 ** attempt))
+   delay = min(300, 30 * (2 ** attempt))
    print("Serwer Wikimedia chwilowo niedostępny; ponawiam za", delay, "s:", error, flush=True)
    time.sleep(delay)
  raise RuntimeError("Nie udało się pobrać danych z Wikimedia Commons: " + str(last_error))
@@ -100,5 +100,5 @@ for name,cat in BREEDS.items():
  url="https://commons.wikimedia.org/wiki/"+urllib.parse.quote(title.replace(" ","_"))
  credits += [name, "Plik: "+title, "Autor: "+author, "Licencja: "+lic, "Źródło: "+url, ""]
  print("Pobrano",name,len(raw),"bytes", flush=True)
- time.sleep(2.0)
+ time.sleep(5.0)
 with open(os.path.join(ASSETS,"breed_photo_credits.txt"),"w",encoding="utf-8") as f:f.write("\n".join(credits))

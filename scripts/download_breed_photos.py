@@ -71,7 +71,9 @@ for name,cat in BREEDS.items():
    ii=(p.get("imageinfo") or [{}])[0]; title=p.get("title","")
    if ii.get("thumburl") and re.search(r"\.(jpg|jpeg|png)$",title,re.I) and ii.get("width",0)>=700 and ii.get("height",0)>=500:
     choices.append((ii.get("width",0)*ii.get("height",0),title,ii))
- if not choices:\n  raise RuntimeError("Brak odpowiedniego zdjęcia: "+cat)\n _,title,ii=max(choices,key=lambda x:x[0])
+ if not choices:
+  raise RuntimeError("Brak odpowiedniego zdjęcia: "+cat)
+ _,title,ii=max(choices,key=lambda x:x[0])
  req=urllib.request.Request(ii["thumburl"],headers={"User-Agent":"KociSwiatAndroid/1.0"})
  with urllib.request.urlopen(req,timeout=60) as r: raw=r.read()
  if len(raw)<30000: raise RuntimeError("Zdjęcie za małe: "+title)

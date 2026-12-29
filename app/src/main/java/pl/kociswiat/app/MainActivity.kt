@@ -1,8 +1,13 @@
 package pl.kociswiat.app
 
+import android.net.Uri
 import android.os.Bundle
+import android.widget.ImageView
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -14,8 +19,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 
 private val Bg = Color(0xFF101010)
 private val CardBg = Color(0xFF202020)
@@ -35,6 +42,21 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+private data class BreedInfo(val name: String, val description: String)
+
+private val breedList = listOf(
+    BreedInfo("Kot europejski krótkowłosy", "Zwykle odporny i łatwy w pielęgnacji. Występuje w wielu umaszczeniach."),
+    BreedInfo("Maine Coon", "Duży, łagodny kot o półdługiej sierści. Wymaga regularnego czesania."),
+    BreedInfo("Kot brytyjski krótkowłosy", "Spokojny, niezależny kot o gęstej sierści i mocnej budowie."),
+    BreedInfo("Ragdoll", "Towarzyski i łagodny kot o półdługiej sierści."),
+    BreedInfo("Syjamski", "Aktywny, rozmowny i bardzo kontaktowy kot."),
+    BreedInfo("Perski", "Spokojny kot z długą sierścią. Wymaga częstej pielęgnacji."),
+    BreedInfo("Norweski leśny", "Silny kot o gęstej sierści. Lubi wspinaczkę."),
+    BreedInfo("Sfinks", "Kot bezwłosy, wymagający regularnej pielęgnacji skóry."),
+    BreedInfo("Bengalski", "Energiczny i ciekawski kot o cętkowanym umaszczeniu."),
+    BreedInfo("Abisyński", "Zwinny, aktywny kot o krótkiej sierści.")
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun KociSwiat(db: CatDatabase) {
@@ -43,7 +65,24 @@ fun KociSwiat(db: CatDatabase) {
     var add by remember { mutableStateOf(false) }
     var entry by remember { mutableStateOf(false) }
     var tab by remember { mutableStateOf("Koty") }
-    fun refresh() { cats = db.cats(); selected = selected?.let { old -> cats.firstOrNull { it.id == old.id } } }
+    var breedSearch by remember { mutableStateOf("") }
+    var expandedBreed by remember { mutableStateOf<String?>(null) }
+
+    fun refresh() {
+        cats = db.cats()
+        selected = selected?.let { old -> cats.firstOrNull { it.id == old.id } }
+    }
+
+    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        val cat = selected
+        if (uri != null && cat != null) {
+            try {
+                db.keepPhotoPermission(uri)
+                db.updateCatPhoto(cat.id, uri.toString())
+                refresh()
+            } catch (_: Exception) { }
+        }
+    }
 
     Scaffold(
         containerColor = Bg,
@@ -52,12 +91,14 @@ fun KociSwiat(db: CatDatabase) {
             Text("TWÓJ KOCI PAMIĘTNIK", color = Muted, style = MaterialTheme.typography.labelSmall)
         } }, actions = { Text("🐾", modifier = Modifier.padding(end = 18.dp)) },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Bg, titleContentColor = Color.White)) },
-        floatingActionButton = { FloatingActionButton(onClick = { if (tab == "Koty") add = true else if (selected != null) entry = true },
-            containerColor = Orange, contentColor = Color.Black) { Text("+", style = MaterialTheme.typography.headlineMedium) } },
+        floatingActionButton = {
+            if (tab == "Koty") FloatingActionButton(onClick = { add = true },
+                containerColor = Orange, contentColor = Color.Black) { Text("+", style = MaterialTheme.typography.headlineMedium) }
+        },
         bottomBar = { NavigationBar(containerColor = CardBg) {
-            listOf("Koty", "Opieka", "Historia").forEach { t ->
+            listOf("Koty", "Opieka", "Historia", "Rasy").forEach { t ->
                 NavigationBarItem(selected = tab == t, onClick = { tab = t },
-                    icon = { Text(when(t) { "Koty" -> "🐈"; "Opieka" -> "🧡"; else -> "📋" }) },
+                    icon = { Text(when(t) { "Koty" -> "🐈"; "Opieka" -> "🧡"; "Historia" -> "📋"; else -> "📚" }) },
                     label = { Text(t) },
                     colors = NavigationBarItemDefaults.colors(selectedIconColor = Orange, selectedTextColor = Orange,
                         indicatorColor = Color(0xFF49301B), unselectedTextColor = Muted))
@@ -88,59 +129,91 @@ fun KociSwiat(db: CatDatabase) {
                 Tile("Z WAGĄ", cats.count { it.weight.isNotBlank() }.toString(), "⚖️", Modifier.weight(1f))
                 Tile("OFFLINE", "TAK", "📱", Modifier.weight(1f))
             } }
-            item { Text(when(tab) { "Koty" -> "Twoje koty"; "Opieka" -> "Centrum opieki"; else -> "Historia" },
-                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) }
+            item { Text(when(tab) {
+                "Koty" -> "Twoje koty"; "Opieka" -> "Centrum opieki"
+                "Historia" -> "Historia"; else -> "Katalog ras kotów"
+            }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) }
 
-            if (tab == "Koty") {
-                if (cats.isEmpty()) item { InfoCard("Nie masz jeszcze kotów", "Naciśnij +, aby dodać pierwszego mruczka.") }
-                items(cats, key = { it.id }) { cat ->
-                    Card(onClick = { selected = if (selected?.id == cat.id) null else cat },
-                        colors = CardDefaults.cardColors(containerColor = CardBg), shape = RoundedCornerShape(18.dp)) {
-                        Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(55.dp).background(Color(0xFF49301B), CircleShape),
-                                contentAlignment = Alignment.Center) { Text("🐈", style = MaterialTheme.typography.headlineMedium) }
-                            Spacer(Modifier.width(13.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(cat.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                                Text(if (cat.breed.isBlank()) "Rasa niepodana" else cat.breed, color = Muted)
-                                Text(if (cat.weight.isBlank()) "Waga: brak pomiaru" else "Waga: ${cat.weight}", color = Orange)
+            when (tab) {
+                "Koty" -> {
+                    if (cats.isEmpty()) item { InfoCard("Nie masz jeszcze kotów", "Naciśnij +, aby dodać pierwszego mruczka.") }
+                    items(cats, key = { it.id }) { cat ->
+                        Card(onClick = { selected = if (selected?.id == cat.id) null else cat },
+                            colors = CardDefaults.cardColors(containerColor = CardBg), shape = RoundedCornerShape(18.dp)) {
+                            Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
+                                CatPhoto(cat.photoPath, Modifier.size(64.dp))
+                                Spacer(Modifier.width(13.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(cat.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                                    Text(if (cat.breed.isBlank()) "Rasa niepodana" else cat.breed, color = Muted)
+                                    Text(if (cat.weight.isBlank()) "Waga: brak pomiaru" else "Waga: ${cat.weight}", color = Orange)
+                                }
+                                Text("›", color = Orange, style = MaterialTheme.typography.headlineMedium)
                             }
-                            Text("›", color = Orange, style = MaterialTheme.typography.headlineMedium)
                         }
-                    }
-                    if (selected?.id == cat.id) {
-                        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF292929)),
-                            shape = RoundedCornerShape(16.dp)) {
-                            Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                                Text("PROFIL KOTA", color = Orange, fontWeight = FontWeight.Bold)
-                                if (cat.birth.isNotBlank()) Text("Data urodzenia: ${cat.birth}")
-                                if (cat.notes.isNotBlank()) Text(cat.notes, color = Muted)
-                                Button(onClick = { entry = true }) { Text("Dodaj wpis") }
-                                Text("Historia", fontWeight = FontWeight.Bold)
-                                val history = db.history(cat.id)
-                                if (history.isEmpty()) Text("Brak wpisów", color = Muted)
-                                history.forEach { Text("• $it", color = Muted) }
+                        if (selected?.id == cat.id) {
+                            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF292929)),
+                                shape = RoundedCornerShape(16.dp)) {
+                                Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text("PROFIL KOTA", color = Orange, fontWeight = FontWeight.Bold)
+                                    CatPhoto(cat.photoPath, Modifier.fillMaxWidth().height(180.dp))
+                                    if (cat.birth.isNotBlank()) Text("Data urodzenia: ${cat.birth}")
+                                    if (cat.notes.isNotBlank()) Text(cat.notes, color = Muted)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Button(onClick = { photoPicker.launch(arrayOf("image/*")) }) { Text("Dodaj zdjęcie") }
+                                        OutlinedButton(onClick = { entry = true }) { Text("Dodaj wpis") }
+                                    }
+                                    Text("Historia", fontWeight = FontWeight.Bold)
+                                    val history = db.history(cat.id)
+                                    if (history.isEmpty()) Text("Brak wpisów", color = Muted)
+                                    history.forEach { Text("• $it", color = Muted) }
+                                    val weights = db.weightHistory(cat.id)
+                                    if (weights.size > 1) {
+                                        Text("Wykres wagi", color = Orange, fontWeight = FontWeight.Bold)
+                                        WeightChart(weights)
+                                    }
+                                }
                             }
                         }
                     }
                 }
-            } else if (tab == "Opieka") {
-                item { InfoCard("Codzienna opieka", "Wybierz kota w zakładce Koty i dodaj wpis dotyczący wagi, karmienia lub zdrowia. Przypomnienia dodamy w następnym etapie.") }
-                items(cats, key = { "care-${it.id}" }) { cat ->
-                    Card(colors = CardDefaults.cardColors(containerColor = CardBg)) {
-                        Column(Modifier.padding(14.dp)) {
-                            Text(cat.name, fontWeight = FontWeight.Bold)
-                            Text(if (cat.weight.isBlank()) "Brak pomiaru wagi" else "Ostatnia waga: ${cat.weight}", color = Muted)
-                            TextButton(onClick = { selected = cat; tab = "Koty"; entry = true }) { Text("Dodaj wpis", color = Orange) }
+                "Opieka" -> {
+                    item { InfoCard("Codzienna opieka", "Dodawaj pomiary wagi, karmienie i informacje o zdrowiu. Wszystkie wpisy są zapisywane na tym urządzeniu.") }
+                    items(cats, key = { "care-${it.id}" }) { cat ->
+                        Card(colors = CardDefaults.cardColors(containerColor = CardBg)) {
+                            Column(Modifier.padding(14.dp)) {
+                                Text(cat.name, fontWeight = FontWeight.Bold)
+                                Text(if (cat.weight.isBlank()) "Brak pomiaru wagi" else "Ostatnia waga: ${cat.weight}", color = Muted)
+                                TextButton(onClick = { selected = cat; tab = "Koty"; entry = true }) { Text("Dodaj wpis", color = Orange) }
+                            }
                         }
                     }
                 }
-            } else {
-                val rows = cats.flatMap { c -> db.history(c.id).map { c.name to it } }
-                if (rows.isEmpty()) item { InfoCard("Historia jest pusta", "Dodane pomiary i notatki pojawią się tutaj.") }
-                items(rows) { (name, value) ->
-                    Card(colors = CardDefaults.cardColors(containerColor = CardBg)) {
-                        Column(Modifier.padding(14.dp)) { Text(name, color = Orange, fontWeight = FontWeight.Bold); Text(value, color = Muted) }
+                "Historia" -> {
+                    val rows = cats.flatMap { c -> db.history(c.id).map { c.name to it } }
+                    if (rows.isEmpty()) item { InfoCard("Historia jest pusta", "Dodane pomiary i notatki pojawią się tutaj.") }
+                    items(rows) { (name, value) ->
+                        Card(colors = CardDefaults.cardColors(containerColor = CardBg)) {
+                            Column(Modifier.padding(14.dp)) { Text(name, color = Orange, fontWeight = FontWeight.Bold); Text(value, color = Muted) }
+                        }
+                    }
+                }
+                else -> {
+                    item {
+                        OutlinedTextField(value = breedSearch, onValueChange = { breedSearch = it },
+                            modifier = Modifier.fillMaxWidth(), label = { Text("Szukaj rasy") }, singleLine = true)
+                    }
+                    items(breedList.filter { it.name.contains(breedSearch, ignoreCase = true) }) { breed ->
+                        Card(onClick = { expandedBreed = if (expandedBreed == breed.name) null else breed.name },
+                            colors = CardDefaults.cardColors(containerColor = CardBg)) {
+                            Column(Modifier.padding(15.dp)) {
+                                Text("🐈  ${breed.name}", fontWeight = FontWeight.Bold, color = Orange)
+                                if (expandedBreed == breed.name) {
+                                    Spacer(Modifier.height(7.dp))
+                                    Text(breed.description, color = Muted)
+                                } else Text("Dotknij, aby przeczytać opis", color = Muted)
+                            }
+                        }
                     }
                 }
             }
@@ -149,6 +222,43 @@ fun KociSwiat(db: CatDatabase) {
     if (add) AddCatDialog({ add = false }) { n,b,d,note -> db.addCat(n,b,d,note); refresh(); add = false }
     if (entry && selected != null) EntryDialog({ entry = false }) { kind,value ->
         selected?.let { db.addEntry(it.id,kind,value) }; refresh(); entry = false
+    }
+}
+
+@Composable
+private fun CatPhoto(path: String, modifier: Modifier = Modifier) {
+    if (path.isNotBlank()) {
+        AndroidView(modifier = modifier, factory = { context ->
+            ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
+        }, update = { view ->
+            try { view.setImageURI(Uri.parse(path)) } catch (_: Exception) { view.setImageDrawable(null) }
+        })
+    } else {
+        Box(modifier.background(Color(0xFF49301B), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
+            Text("🐈", style = MaterialTheme.typography.displaySmall)
+        }
+    }
+}
+
+@Composable
+private fun WeightChart(values: List<Float>) {
+    Canvas(Modifier.fillMaxWidth().height(130.dp).padding(8.dp)) {
+        if (values.size < 2) return@Canvas
+        val low = (values.minOrNull() ?: 0f) - 0.2f
+        val high = (values.maxOrNull() ?: 1f) + 0.2f
+        val range = (high - low).coerceAtLeast(0.1f)
+        val points = values.mapIndexed { index, value ->
+            androidx.compose.ui.geometry.Offset(
+                x = size.width * index / (values.size - 1),
+                y = size.height - ((value - low) / range * size.height)
+            )
+        }
+        val path = Path().apply {
+            moveTo(points.first().x, points.first().y)
+            points.drop(1).forEach { lineTo(it.x, it.y) }
+        }
+        drawPath(path, Orange, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 5f))
+        points.forEach { drawCircle(Orange, radius = 6f, center = it) }
     }
 }
 
@@ -201,5 +311,3 @@ fun EntryDialog(onDismiss: () -> Unit, onSave: (String,String) -> Unit) {
     },confirmButton={TextButton(enabled=value.isNotBlank(),onClick={onSave(kind,value.trim())}){Text("Zapisz")}},
         dismissButton={TextButton(onClick=onDismiss){Text("Anuluj")}})
 }
-
-

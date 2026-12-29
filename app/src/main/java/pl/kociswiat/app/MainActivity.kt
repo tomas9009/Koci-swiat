@@ -27,8 +27,10 @@ import androidx.compose.foundation.Image
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.platform.LocalDensity
 
 private var activeTheme by mutableStateOf("Ciemny")
+private var activeFontScale by mutableStateOf(1f)
 private val Bg: Color get() = when (activeTheme) { "Jasny" -> Color(0xFFF4F0E8); "Pomarańczowy" -> Color(0xFF24160F); else -> Color(0xFF101010) }
 private val CardBg: Color get() = when (activeTheme) { "Jasny" -> Color(0xFFFFFFFF); "Pomarańczowy" -> Color(0xFF3A2418); else -> Color(0xFF202020) }
 private val Orange: Color get() = when (activeTheme) { "Jasny" -> Color(0xFFB85A12); "Pomarańczowy" -> Color(0xFFFFA044); else -> Color(0xFFFF8A24) }
@@ -40,10 +42,13 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val db = CatDatabase(this)
         activeTheme = db.loadTheme()
+        activeFontScale = db.loadFontScale()
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme(primary = Orange, secondary = Orange,
-                background = Bg, surface = CardBg, onSurface = MainText)) {
-                KociSwiat(db)
+            CompositionLocalProvider(LocalDensity provides LocalDensity.current.copy(fontScale = activeFontScale)) {
+                val scheme = if (activeTheme == "Jasny") lightColorScheme(primary = Orange, secondary = Orange,
+                    background = Bg, surface = CardBg, onSurface = MainText)
+                else darkColorScheme(primary = Orange, secondary = Orange, background = Bg, surface = CardBg, onSurface = MainText)
+                MaterialTheme(colorScheme = scheme) { KociSwiat(db) }
             }
         }
     }
@@ -74,7 +79,7 @@ fun KociSwiat(db: CatDatabase) {
     var tab by remember { mutableStateOf("Koty") }
     var breedSearch by remember { mutableStateOf("") }
     var expandedBreed by remember { mutableStateOf<String?>(null) }
-    var themeMenu by remember { mutableStateOf(false) }
+    var settingsOpen by remember { mutableStateOf(false) }
 
     fun refresh() {
         cats = db.cats()
@@ -98,18 +103,7 @@ fun KociSwiat(db: CatDatabase) {
             Text("KOCI-ŚWIAT", fontWeight = FontWeight.Black)
             Text("TWÓJ KOCI PAMIĘTNIK", color = Muted, style = MaterialTheme.typography.labelSmall)
         } }, actions = {
-                Box {
-                    TextButton(onClick = { themeMenu = true }) { Text("🎨 Motyw", color = Orange) }
-                    DropdownMenu(expanded = themeMenu, onDismissRequest = { themeMenu = false }) {
-                        listOf("Ciemny", "Jasny", "Pomarańczowy").forEach { option ->
-                            DropdownMenuItem(text = { Text(option) }, onClick = {
-                                activeTheme = option
-                                db.saveTheme(option)
-                                themeMenu = false
-                            })
-                        }
-                    }
-                }
+                TextButton(onClick = { settingsOpen = true }) { Text("⚙ Ustawienia", color = Orange) }
             },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Bg, titleContentColor = Color.White)) },
         floatingActionButton = {
@@ -242,12 +236,49 @@ fun KociSwiat(db: CatDatabase) {
             }
         }
     }
+    if (settingsOpen) SettingsDialog(
+        theme = activeTheme, fontScale = activeFontScale,
+        onTheme = { activeTheme = it; db.saveTheme(it) },
+        onFontScale = { activeFontScale = it; db.saveFontScale(it) },
+        onDismiss = { settingsOpen = false }
+    )
     if (add) AddCatDialog({ add = false }) { n,b,d,note -> db.addCat(n,b,d,note); refresh(); add = false }
     if (entry && selected != null) EntryDialog({ entry = false }) { kind,value ->
         selected?.let { db.addEntry(it.id,kind,value) }; refresh(); entry = false
     }
 }
 
+
+
+@Composable
+private fun SettingsDialog(theme: String, fontScale: Float, onTheme: (String) -> Unit,
+                           onFontScale: (Float) -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Ustawienia aplikacji") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Motyw", fontWeight = FontWeight.Bold)
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    listOf("Ciemny", "Jasny", "Pomarańczowy").forEach { option ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            RadioButton(selected = theme == option, onClick = { onTheme(option) })
+                            Text(option)
+                        }
+                    }
+                }
+                Divider()
+                Text("Wielkość czcionki", fontWeight = FontWeight.Bold)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("Mała" to 0.9f, "Normalna" to 1f, "Duża" to 1.15f).forEach { (label, scale) ->
+                        FilterChip(selected = fontScale == scale, onClick = { onFontScale(scale) }, label = { Text(label) })
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Gotowe") } }
+    )
+}
 
 @Composable
 private fun BreedPhoto(index: Int, modifier: Modifier = Modifier) {

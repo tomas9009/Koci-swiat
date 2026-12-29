@@ -88,6 +88,7 @@ fun KociSwiat(db: CatDatabase) {
     var breedSearch by remember { mutableStateOf("") }
     var expandedBreed by remember { mutableStateOf<String?>(null) }
     var settingsOpen by remember { mutableStateOf(false) }
+    var aboutOpen by remember { mutableStateOf(false) }
 
     fun refresh() {
         cats = db.cats()
@@ -265,8 +266,10 @@ fun KociSwiat(db: CatDatabase) {
         theme = activeTheme, fontScale = activeFontScale,
         onTheme = { activeTheme = it; db.saveTheme(it) },
         onFontScale = { activeFontScale = it; db.saveFontScale(it) },
+        onAbout = { settingsOpen = false; aboutOpen = true },
         onDismiss = { settingsOpen = false }
     )
+    if (aboutOpen) AboutDialog(onDismiss = { aboutOpen = false })
     if (add) AddCatDialog({ add = false }) { n,b,d,note -> db.addCat(n,b,d,note); refresh(); add = false }
     if (entry && selected != null) EntryDialog({ entry = false }) { kind,value ->
         selected?.let { db.addEntry(it.id,kind,value) }; refresh(); entry = false
@@ -277,7 +280,7 @@ fun KociSwiat(db: CatDatabase) {
 
 @Composable
 private fun SettingsDialog(theme: String, fontScale: Float, onTheme: (String) -> Unit,
-                           onFontScale: (Float) -> Unit, onDismiss: () -> Unit) {
+                           onFontScale: (Float) -> Unit, onAbout: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Ustawienia aplikacji") },
@@ -301,7 +304,31 @@ private fun SettingsDialog(theme: String, fontScale: Float, onTheme: (String) ->
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Gotowe") } }
+        confirmButton = { Row(verticalAlignment = Alignment.CenterVertically) { TextButton(onClick = onAbout) { Text("O aplikacji") }; TextButton(onClick = onDismiss) { Text("Gotowe") } } }
+    )
+}
+
+
+@Composable
+private fun AboutDialog(onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(Icons.Filled.Pets, contentDescription = null, tint = Orange) },
+        title = { Text("Koci Świat") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Text("Twój pomocnik w codziennej opiece nad kotem.")
+                Divider()
+                Text("Twórca", color = Muted, style = MaterialTheme.typography.labelMedium)
+                Text("Tomasz Zwierzchowski", fontWeight = FontWeight.Bold, color = Orange,
+                    style = MaterialTheme.typography.titleMedium)
+                Text("Wersja aplikacji 1.0", color = Muted)
+                Text("Aplikacja pomaga prowadzić profile kotów, zapisywać wagę, karmienie i informacje o zdrowiu oraz korzystać z katalogu ras.")
+                Text("Dane kotów są przechowywane lokalnie na urządzeniu.", color = Muted,
+                    style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Zamknij") } }
     )
 }
 

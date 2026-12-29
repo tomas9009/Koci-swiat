@@ -16,6 +16,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Pets
+import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,6 +32,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.Image
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.platform.LocalDensity
@@ -102,7 +110,7 @@ fun KociSwiat(db: CatDatabase) {
         topBar = { Column {
             TopAppBar(title = { Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(38.dp).background(Orange, CircleShape), contentAlignment = Alignment.Center) {
-                    Text("🐾", color = Color.Black)
+                    Icon(Icons.Filled.Pets, contentDescription = null, tint = Color.Black)
                 }
                 Spacer(Modifier.width(10.dp))
                 Column {
@@ -110,7 +118,7 @@ fun KociSwiat(db: CatDatabase) {
                     Text("TWÓJ KOCI PAMIĘTNIK", color = Muted, style = MaterialTheme.typography.labelSmall)
                 }
             } }, actions = {
-                IconButton(onClick = { settingsOpen = true }) { Text("⚙", color = Orange, style = MaterialTheme.typography.headlineSmall) }
+                IconButton(onClick = { settingsOpen = true }) { Icon(Icons.Filled.Settings, contentDescription = "Ustawienia", tint = Orange) }
             }, colors = TopAppBarDefaults.topAppBarColors(containerColor = Bg, titleContentColor = MainText))
             Row(Modifier.fillMaxWidth().background(CardBg), horizontalArrangement = Arrangement.SpaceEvenly) {
                 listOf("Koty", "Karmienie", "Waga", "Przypomnienia", "Rasy").forEach { label ->
@@ -127,7 +135,7 @@ fun KociSwiat(db: CatDatabase) {
         } },
         floatingActionButton = {
             if (tab == "Koty") FloatingActionButton(onClick = { add = true },
-                containerColor = Orange, contentColor = Color.Black) { Text("+", style = MaterialTheme.typography.headlineMedium) }
+                containerColor = Orange, contentColor = Color.Black) { Icon(Icons.Filled.Add, contentDescription = "Dodaj kota") }
         },
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp),
@@ -137,7 +145,7 @@ fun KociSwiat(db: CatDatabase) {
                     shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
                     Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("WITAJ W KOCI-ŚWIECIE", color = Orange, fontWeight = FontWeight.Bold)
+                            Text("WITAJ W KOCI-ŚWIECIE", color = Orange, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
                             Spacer(Modifier.height(7.dp))
                             Text("Dbaj o swojego\nmruczka każdego dnia.", fontWeight = FontWeight.Bold,
                                 style = MaterialTheme.typography.titleLarge)
@@ -145,7 +153,7 @@ fun KociSwiat(db: CatDatabase) {
                             Text("Wszystko o Twoich kotach w jednym miejscu.", color = Muted)
                         }
                         Box(Modifier.size(68.dp).background(Color(0xFF59391F), CircleShape),
-                            contentAlignment = Alignment.Center) { Text("🐈", style = MaterialTheme.typography.displaySmall) }
+                            contentAlignment = Alignment.Center) { Icon(Icons.Filled.Pets, contentDescription = null, tint = Orange, modifier = Modifier.size(38.dp)) }
                     }
                 }
             }
@@ -352,8 +360,8 @@ private fun WeightChart(values: List<Float>) {
 @Composable
 private fun Tile(title: String, value: String, emoji: String, modifier: Modifier) {
     Card(modifier = modifier, colors = CardDefaults.cardColors(containerColor = CardBg),
-        shape = RoundedCornerShape(15.dp)) {
-        Column(Modifier.fillMaxWidth().padding(9.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Orange.copy(alpha = 0.18f))) {
+        Column(Modifier.fillMaxWidth().padding(vertical = 13.dp, horizontal = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(emoji); Text(value, color = Orange, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleLarge)
             Text(title, color = Muted, style = MaterialTheme.typography.labelSmall)
         }

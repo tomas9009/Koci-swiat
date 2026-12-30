@@ -517,6 +517,7 @@ fun KociSwiat(db: CatDatabase) {
     var reminderCat by remember { mutableStateOf<Cat?>(null) }
     var healthCat by remember { mutableStateOf<Cat?>(null) }
     var previewPhotoPath by remember { mutableStateOf<String?>(null) }
+    var photoSourceOpen by remember { mutableStateOf(false) }
     var reminders by remember { mutableStateOf(db.reminders()) }
     val appContext = androidx.compose.ui.platform.LocalContext.current
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
@@ -568,7 +569,6 @@ fun KociSwiat(db: CatDatabase) {
         }
     }
 
-    var photoSourceOpen by remember { mutableStateOf(false) }
     var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         val cat = selected

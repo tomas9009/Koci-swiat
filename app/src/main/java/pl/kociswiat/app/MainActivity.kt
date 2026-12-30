@@ -707,11 +707,12 @@ fun KociSwiat(db: CatDatabase) {
     val backupImportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) runCatching {
             db.restoreBackup(uri)
-            refresh()
         }.onSuccess {
+            cats = db.cats()
             reminders = db.reminders()
+            selected = null
+            dataRevision++
             reminders.forEach { r -> scheduleCatReminder(appContext, r.id, r.catName, r.kind, r.title, r.date, r.time, r.leadMinutes) }
-            refresh()
             Toast.makeText(appContext, "Kopia została przywrócona.", Toast.LENGTH_LONG).show()
         }.onFailure { Toast.makeText(appContext, "Błąd przywracania: ${it.message}", Toast.LENGTH_LONG).show() }
     }
@@ -1807,7 +1808,9 @@ private fun AddHealthRecordDialog(cat: Cat, onDismiss: () -> Unit, onSave: (Stri
     val focusManager = LocalFocusManager.current
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) {
-            runCatching { db.keepPhotoPermission(uri) }
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
             photoPath = uri.toString()
         }
     }

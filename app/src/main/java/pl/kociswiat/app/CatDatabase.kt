@@ -5,13 +5,13 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
-data class Cat(val id: Long, val name: String, val breed: String, val birth: String, val notes: String, val weight: String, val photoPath: String = "")
+data class Cat(val id: Long, val name: String, val breed: String, val birth: String, val notes: String, val weight: String, val photoPath: String = "", val gender: String = "")
 
 data class WeightMeasurement(val date: String, val value: Float)
 
 data class CatReminder(val id: Long, val catId: Long, val catName: String, val kind: String, val title: String, val date: String, val time: String, val leadMinutes: Int)
 
-class CatDatabase(private val appContext: Context) : SQLiteOpenHelper(appContext, "koci_swiat.db", null, 3) {
+class CatDatabase(private val appContext: Context) : SQLiteOpenHelper(appContext, "koci_swiat.db", null, 4) {
     fun loadTheme(): String = appContext.getSharedPreferences("koci_swiat_settings", Context.MODE_PRIVATE)
         .getString("theme", "Ciemny") ?: "Ciemny"
 
@@ -46,6 +46,7 @@ class CatDatabase(private val appContext: Context) : SQLiteOpenHelper(appContext
         if (oldVersion < 3) {
             db.execSQL("CREATE TABLE reminders(id INTEGER PRIMARY KEY AUTOINCREMENT, cat_id INTEGER NOT NULL, kind TEXT NOT NULL, title TEXT NOT NULL, date TEXT NOT NULL, time TEXT NOT NULL, lead_minutes INTEGER NOT NULL DEFAULT 1440, notified INTEGER NOT NULL DEFAULT 0)")
         }
+        if (oldVersion < 4) db.execSQL("ALTER TABLE cats ADD COLUMN gender TEXT NOT NULL DEFAULT 'niepodano'")
     }
 
     fun addReminder(catId: Long, kind: String, title: String, date: String, time: String, leadMinutes: Int): Long {
@@ -70,14 +71,14 @@ class CatDatabase(private val appContext: Context) : SQLiteOpenHelper(appContext
 
     fun cats(): List<Cat> {
         val result = mutableListOf<Cat>()
-        readableDatabase.rawQuery("SELECT id,name,breed,birth,notes,weight,photo_path FROM cats ORDER BY name", null).use { c ->
-            while (c.moveToNext()) result += Cat(c.getLong(0), c.getString(1), c.getString(2) ?: "", c.getString(3) ?: "", c.getString(4) ?: "", c.getString(5) ?: "", c.getString(6) ?: "")
+        readableDatabase.rawQuery("SELECT id,name,breed,birth,notes,weight,photo_path,gender FROM cats ORDER BY name", null).use { c ->
+            while (c.moveToNext()) result += Cat(c.getLong(0), c.getString(1), c.getString(2) ?: "", c.getString(3) ?: "", c.getString(4) ?: "", c.getString(5) ?: "", c.getString(6) ?: "", c.getString(7) ?: "")
         }
         return result
     }
 
-    fun addCat(name: String, breed: String, birth: String, notes: String) {
-        val v = ContentValues().apply { put("name", name); put("breed", breed); put("birth", birth); put("notes", notes); put("weight", ""); put("photo_path", "") }
+    fun addCat(name: String, breed: String, birth: String, notes: String, gender: String = "") {
+        val v = ContentValues().apply { put("name", name); put("breed", breed); put("birth", birth); put("notes", notes); put("weight", ""); put("photo_path", ""); put("gender", gender) }
         writableDatabase.insert("cats", null, v)
     }
 

@@ -1025,6 +1025,8 @@ fun KociSwiat(db: CatDatabase) {
         AddHealthRecordDialog(cat = cat, onDismiss = { healthCat = null }) { kind, date, details, photo ->
             if (photo.isNotBlank()) runCatching { db.keepPhotoPermission(Uri.parse(photo)) }
             db.addHealthRecord(cat.id, kind, date, details, photo)
+            // Refresh Compose state so the newly saved record and its photo appear immediately.
+            refresh()
             healthCat = null
         }
     }

@@ -112,6 +112,11 @@ class CatDatabase(private val appContext: Context) : SQLiteOpenHelper(appContext
         return writableDatabase.insert("health_records", null, values)
     }
 
+    fun updateHealthRecordPhoto(recordId: Long, photoPath: String) {
+        val values = ContentValues().apply { put("photo_path", photoPath) }
+        writableDatabase.update("health_records", values, "id=?", arrayOf(recordId.toString()))
+    }
+
     fun healthRecords(catId: Long): List<HealthRecord> {
         val rows = mutableListOf<HealthRecord>()
         readableDatabase.rawQuery("SELECT id,cat_id,kind,date,details,photo_path FROM health_records WHERE cat_id=? ORDER BY date DESC,id DESC", arrayOf(catId.toString())).use { cursor ->

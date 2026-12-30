@@ -601,6 +601,19 @@ private fun reminderLeadLabel(minutes: Int): String = when (minutes) {
     0 -> "w chwili terminu"
     else -> "$minutes min przed"
 }
+private fun cancelCatReminder(context: Context, reminderId: Long) {
+    val intent = Intent(context, ReminderReceiver::class.java).apply {
+        action = "pl.kociswiat.app.REMINDER_$reminderId"
+    }
+    val pending = PendingIntent.getBroadcast(
+        context, reminderId.toInt(), intent,
+        PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+    )
+    if (pending != null) {
+        (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(pending)
+        pending.cancel()
+    }
+}
 private fun scheduleCatReminder(context: Context, reminderId: Long, catName: String, kind: String, title: String, date: String, time: String, leadMinutes: Int, sound: String = selectedReminderSound(context)) {
     val eventTime = reminderTime(date, time) ?: return
     val triggerAt = eventTime - leadMinutes * 60_000L
@@ -1328,6 +1341,7 @@ fun KociSwiat(db: CatDatabase) {
             title = { Text("Usunąć kota?", color = Orange, fontWeight = FontWeight.Bold) },
             text = { Text("Czy na pewno chcesz usunąć profil ${cat.name}? Usunięte zostaną również jego wpisy, pomiary, zdjęcia w książeczce i przypomnienia. Tej operacji nie można cofnąć.", color = MainText) },
             confirmButton = { TextButton(onClick = {
+                reminders.filter { it.catId == cat.id }.forEach { cancelCatReminder(appContext, it.id) }
                 db.deleteCat(cat.id)
                 selected = null
                 refresh()
@@ -1543,7 +1557,7 @@ private fun ReminderDialog(cat: Cat, initialSound: String, onDismiss: () -> Unit
             }
         },
         confirmButton = {
-            TextButton(enabled = title.isNotBlank() && date.matches(Regex("\\d{4}-\\d{2}-\\d{2}")) && time.matches(Regex("\\d{2}:\\d{2}")),
+            TextButton(enabled = title.isNotBlank() && reminderTime(date, time) != null,
                 onClick = {
                     previewRingtone?.stop()
                     previewRingtone = null

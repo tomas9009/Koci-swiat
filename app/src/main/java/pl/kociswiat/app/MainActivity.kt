@@ -1439,12 +1439,20 @@ private fun ReminderDialog(cat: Cat, initialSound: String, onDismiss: () -> Unit
     var lead by remember { mutableStateOf(1440) }
     var sound by remember { mutableStateOf(initialSound) }
     val context = androidx.compose.ui.platform.LocalContext.current
+    var previewRingtone by remember { mutableStateOf<android.media.Ringtone?>(null) }
+    DisposableEffect(Unit) {
+        onDispose { previewRingtone?.stop() }
+    }
     var datePickerOpen by remember { mutableStateOf(false) }
     val datePickerState = rememberDatePickerState()
     AlertDialog(
         shape = RoundedCornerShape(28.dp), containerColor = CardBg,
         titleContentColor = Orange, textContentColor = MainText, tonalElevation = 12.dp,
-        onDismissRequest = onDismiss,
+        onDismissRequest = {
+            previewRingtone?.stop()
+            previewRingtone = null
+            onDismiss()
+        },
         title = { Text(tr("Nowy termin – ") + cat.name) },
         text = {
             Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -1508,9 +1516,14 @@ private fun ReminderDialog(cat: Cat, initialSound: String, onDismiss: () -> Unit
                                 )
                                 if (value != "silent") {
                                     TextButton(onClick = {
+                                        previewRingtone?.stop()
+                                        previewRingtone = null
                                         runCatching {
                                             val uri = reminderSoundUri(value)
-                                            if (uri != null) RingtoneManager.getRingtone(context, uri)?.play()
+                                            if (uri != null) {
+                                                previewRingtone = RingtoneManager.getRingtone(context, uri)
+                                                previewRingtone?.play()
+                                            }
                                         }
                                     }) { Text("Odsłuchaj", maxLines = 1) }
                                 }
@@ -1523,9 +1536,17 @@ private fun ReminderDialog(cat: Cat, initialSound: String, onDismiss: () -> Unit
         },
         confirmButton = {
             TextButton(enabled = title.isNotBlank() && date.matches(Regex("\\d{4}-\\d{2}-\\d{2}")) && time.matches(Regex("\\d{2}:\\d{2}")),
-                onClick = { onSave(kind, title.trim(), date, time, lead, sound) }) { Text(tr("Zapisz termin")) }
+                onClick = {
+                    previewRingtone?.stop()
+                    previewRingtone = null
+                    onSave(kind, title.trim(), date, time, lead, sound)
+                }) { Text(tr("Zapisz termin")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Anuluj")) } }
+        dismissButton = { TextButton(onClick = {
+            previewRingtone?.stop()
+            previewRingtone = null
+            onDismiss()
+        }) { Text(tr("Anuluj")) } }
     )
     if (datePickerOpen) {
         DatePickerDialog(

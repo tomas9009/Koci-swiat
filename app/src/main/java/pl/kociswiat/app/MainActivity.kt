@@ -1003,7 +1003,7 @@ fun KociSwiat(db: CatDatabase) {
                                     Text("Książeczka zdrowia", color = Orange,
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold)
-                                    val healthRecords = db.healthRecords(cat.id)
+                                    val healthRecords = remember(cat.id, dataRevision) { db.healthRecords(cat.id) }
                                     if (healthRecords.isEmpty()) {
                                         Text("Brak wpisów w książeczce zdrowia.",
                                             color = Muted, style = MaterialTheme.typography.bodyMedium)
@@ -1102,7 +1102,7 @@ fun KociSwiat(db: CatDatabase) {
                     item { InfoCard("Kocia książeczka zdrowia", "Zapisuj szczepienia, wizyty, leki, wyniki badań i dodawaj zdjęcia dokumentów lub zmian.") }
                     item { Button(onClick = { tab = "Przypomnienia" }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Orange, contentColor = Color.Black)) { Text(tr("Wizyty i szczepienia")) } }
                     items(cats, key = { "health-${it.id}" }) { cat ->
-                        val records = db.healthRecords(cat.id)
+                        val records = remember(cat.id, dataRevision) { db.healthRecords(cat.id) }
                         Card(colors = CardDefaults.cardColors(containerColor = CardBg), shape = RoundedCornerShape(18.dp)) {
                             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {

@@ -112,6 +112,10 @@ class CatDatabase(private val appContext: Context) : SQLiteOpenHelper(appContext
         return writableDatabase.insert("health_records", null, values)
     }
 
+    fun deleteHealthRecord(recordId: Long) {
+        writableDatabase.delete("health_records", "id=?", arrayOf(recordId.toString()))
+    }
+
     fun updateHealthRecordPhoto(recordId: Long, photoPath: String) {
         val values = ContentValues().apply { put("photo_path", photoPath) }
         writableDatabase.update("health_records", values, "id=?", arrayOf(recordId.toString()))

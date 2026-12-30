@@ -85,6 +85,22 @@ class CatDatabase(private val appContext: Context) : SQLiteOpenHelper(appContext
         writableDatabase.insert("cats", null, v)
     }
 
+    fun updateCat(catId: Long, name: String, breed: String, birth: String, notes: String, gender: String) {
+        val values = ContentValues().apply { put("name", name); put("breed", breed); put("birth", birth); put("notes", notes); put("gender", gender) }
+        writableDatabase.update("cats", values, "id=?", arrayOf(catId.toString()))
+    }
+
+    fun deleteCat(catId: Long) {
+        writableDatabase.beginTransaction()
+        try {
+            writableDatabase.delete("entries", "cat_id=?", arrayOf(catId.toString()))
+            writableDatabase.delete("reminders", "cat_id=?", arrayOf(catId.toString()))
+            writableDatabase.delete("health_records", "cat_id=?", arrayOf(catId.toString()))
+            writableDatabase.delete("cats", "id=?", arrayOf(catId.toString()))
+            writableDatabase.setTransactionSuccessful()
+        } finally { writableDatabase.endTransaction() }
+    }
+
     fun updateCatPhoto(catId: Long, photoPath: String) {
         val v = ContentValues().apply { put("photo_path", photoPath) }
         writableDatabase.update("cats", v, "id=?", arrayOf(catId.toString()))

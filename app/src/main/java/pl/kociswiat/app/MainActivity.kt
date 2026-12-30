@@ -746,6 +746,7 @@ fun KociSwiat(db: CatDatabase) {
                                             style = MaterialTheme.typography.labelMedium,
                                             fontWeight = FontWeight.Bold)
 
+                                        ProfileInfoRow("Płeć", if (cat.gender.isBlank()) "Nie podano" else cat.gender)
                                         if (cat.breed.isNotBlank()) {
                                             ProfileInfoRow("Rasa", cat.breed)
                                         }
@@ -822,6 +823,41 @@ fun KociSwiat(db: CatDatabase) {
                                         Text(tr("Historia masy ciała"), color = Orange,
                                             fontWeight = FontWeight.Bold)
                                         WeightChart(weights)
+                                    }
+
+                                    Divider(color = Orange.copy(alpha = 0.3f))
+                                    Text("Książeczka zdrowia", color = Orange,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold)
+                                    val healthRecords = db.healthRecords(cat.id)
+                                    if (healthRecords.isEmpty()) {
+                                        Text("Brak wpisów w książeczce zdrowia.",
+                                            color = Muted, style = MaterialTheme.typography.bodyMedium)
+                                    } else {
+                                        healthRecords.forEach { record ->
+                                            Column(
+                                                Modifier.fillMaxWidth()
+                                                    .background(CardBg, RoundedCornerShape(12.dp))
+                                                    .padding(12.dp),
+                                                verticalArrangement = Arrangement.spacedBy(5.dp)
+                                            ) {
+                                                Text(record.kind, color = Orange, fontWeight = FontWeight.Bold)
+                                                Text(record.date, color = Muted,
+                                                    style = MaterialTheme.typography.labelSmall)
+                                                Text(record.details, color = MainText)
+                                                if (record.photoPath.isNotBlank()) {
+                                                    CatPhoto(
+                                                        record.photoPath,
+                                                        Modifier.size(width = 116.dp, height = 116.dp)
+                                                            .clip(RoundedCornerShape(10.dp))
+                                                            .clickable { previewPhotoPath = record.photoPath }
+                                                    )
+                                                    TextButton(onClick = { previewPhotoPath = record.photoPath }) {
+                                                        Text("Powiększ zdjęcie", color = Orange)
+                                                    }
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             }

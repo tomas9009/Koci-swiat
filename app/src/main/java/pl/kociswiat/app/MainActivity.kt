@@ -1,6 +1,12 @@
 package pl.kociswiat.app
 
 import android.net.Uri
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioTrack
+import kotlin.math.PI
+import kotlin.math.exp
+import kotlin.math.sin
 import android.Manifest
 import android.app.AlarmManager
 import android.app.NotificationChannel
@@ -64,6 +70,59 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.window.Dialog
+
+private fun playCatSavedSound() {
+    Thread {
+        val sampleRate = 44100
+        val durationSeconds = 0.65
+        val count = (sampleRate * durationSeconds).toInt()
+        val samples = ShortArray(count)
+        val random = java.util.Random()
+        for (i in 0 until count) {
+            val t = i.toDouble() / sampleRate
+            var value = 0.0
+            if (t < 0.045) {
+                val envelope = exp(-t * 95.0)
+                value += (random.nextDouble() * 2.0 - 1.0) * 0.10 * envelope
+            }
+            if (t >= 0.055) {
+                val local = t - 0.055
+                val envelope = exp(-local * 13.0)
+                value += 0.11 * sin(2.0 * PI * 880.0 * local) * envelope
+                value += 0.0198 * sin(2.0 * PI * 1768.8 * local) * envelope
+            }
+            if (t >= 0.105) {
+                val local = t - 0.105
+                val envelope = exp(-local * 13.0)
+                value += 0.055 * sin(2.0 * PI * 1320.0 * local) * envelope
+                value += 0.0099 * sin(2.0 * PI * 2653.2 * local) * envelope
+            }
+            val fadeIn = (t / 0.008).coerceIn(0.0, 1.0)
+            val fadeOut = ((durationSeconds - t) / 0.08).coerceIn(0.0, 1.0)
+            samples[i] = (value * fadeIn * fadeOut * 32767.0).toInt().coerceIn(-32768, 32767).toShort()
+        }
+        var track: AudioTrack? = null
+        try {
+            val format = AudioFormat.Builder()
+                .setSampleRate(sampleRate)
+                .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                .build()
+            track = AudioTrack.Builder()
+                .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+                .setAudioFormat(format)
+                .setTransferMode(AudioTrack.MODE_STATIC)
+                .setBufferSizeInBytes(samples.size * 2)
+                .build()
+            track.write(samples, 0, samples.size)
+            track.play()
+            Thread.sleep(750)
+        } catch (_: Exception) {
+        } finally {
+            track?.release()
+        }
+    }.start()
+}
 
 private fun createCameraPhotoUri(context: Context): Uri {
     val directory = File(context.cacheDir, "camera_photos").apply { mkdirs() }
@@ -1107,7 +1166,7 @@ fun KociSwiat(db: CatDatabase) {
         },
         onDismiss = { photoSourceOpen = false }
     )
-    if (add) AddCatDialog({ add = false }) { n,b,d,note,gender -> db.addCat(n,b,d,note,gender); refresh(); add = false }
+    if (add) AddCatDialog({ add = false }) { n,b,d,note,gender -> db.addCat(n,b,d,note,gender); refresh(); add = false; playCatSavedSound() }
     if (entry && selected != null) EntryDialog({ entry = false }) { kind,value ->
         selected?.let { db.addEntry(it.id,kind,value) }; refresh(); entry = false
     }

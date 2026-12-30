@@ -659,6 +659,8 @@ fun KociSwiat(db: CatDatabase) {
     var cats by remember { mutableStateOf(db.cats()) }
     var selected by remember { mutableStateOf<Cat?>(null) }
     var add by remember { mutableStateOf(false) }
+    var editingCat by remember { mutableStateOf<Cat?>(null) }
+    var deletingCat by remember { mutableStateOf<Cat?>(null) }
     var entry by remember { mutableStateOf(false) }
     var tab by remember { mutableStateOf("Start") }
     var lastBackPressedAt by remember { mutableStateOf(0L) }
@@ -705,7 +707,7 @@ fun KociSwiat(db: CatDatabase) {
         dataRevision++
     }
 
-    val anyDialogOpen = add || entry || settingsOpen || aboutOpen ||
+    val anyDialogOpen = add || editingCat != null || deletingCat != null || entry || settingsOpen || aboutOpen ||
         reminderCat != null || healthCat != null || previewPhotoPath != null || photoSourceOpen
 
     BackHandler(enabled = !anyDialogOpen) {
@@ -955,20 +957,13 @@ fun KociSwiat(db: CatDatabase) {
                                             color = Muted, style = MaterialTheme.typography.bodySmall)
                                     }
 
-                                    Row(
-                                        Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                    ) {
-                                        Button(
-                                            onClick = { photoSourceOpen = true },
-                                            modifier = Modifier.weight(1f),
-                                            shape = RoundedCornerShape(14.dp)
-                                        ) { Text(tr("Zmień zdjęcie")) }
-                                        OutlinedButton(
-                                            onClick = { entry = true },
-                                            modifier = Modifier.weight(1f),
-                                            shape = RoundedCornerShape(14.dp)
-                                        ) { Text(tr("Dodaj wpis")) }
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Button(onClick = { editingCat = cat }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(14.dp)) { Text("Edytuj kota") }
+                                        OutlinedButton(onClick = { deletingCat = cat }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(14.dp)) { Text("Usuń kota") }
+                                    }
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        Button(onClick = { photoSourceOpen = true }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(14.dp)) { Text(tr("Zmień zdjęcie")) }
+                                        OutlinedButton(onClick = { entry = true }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(14.dp)) { Text(tr("Dodaj wpis")) }
                                     }
 
                                     Divider(color = Muted.copy(alpha = 0.22f))
@@ -1270,7 +1265,29 @@ fun KociSwiat(db: CatDatabase) {
         },
         onDismiss = { photoSourceOpen = false }
     )
-    if (add) AddCatDialog({ add = false }) { n,b,d,note,gender -> db.addCat(n,b,d,note,gender); refresh(); add = false; playCatSavedSound() }
+    if (add) AddCatDialog(onDismiss = { add = false }) { n,b,d,note,gender -> db.addCat(n,b,d,note,gender); refresh(); add = false; playCatSavedSound() }
+    editingCat?.let { cat ->
+        AddCatDialog(cat = cat, onDismiss = { editingCat = null }) { n,b,d,note,gender ->
+            db.updateCat(cat.id, n,b,d,note,gender)
+            refresh()
+            editingCat = null
+        }
+    }
+    deletingCat?.let { cat ->
+        AlertDialog(
+            onDismissRequest = { deletingCat = null },
+            shape = RoundedCornerShape(24.dp), containerColor = CardBg,
+            title = { Text("Usunąć kota?", color = Orange, fontWeight = FontWeight.Bold) },
+            text = { Text("Czy na pewno chcesz usunąć profil ${cat.name}? Usunięte zostaną również jego wpisy, pomiary, zdjęcia w książeczce i przypomnienia. Tej operacji nie można cofnąć.", color = MainText) },
+            confirmButton = { TextButton(onClick = {
+                db.deleteCat(cat.id)
+                selected = null
+                refresh()
+                deletingCat = null
+            }) { Text("Usuń", color = Color(0xFFE57373)) } },
+            dismissButton = { TextButton(onClick = { deletingCat = null }) { Text("Anuluj", color = Orange) } }
+        )
+    }
     if (entry && selected != null) EntryDialog({ entry = false }) { kind,value ->
         selected?.let { db.addEntry(it.id,kind,value) }; refresh(); entry = false
     }
@@ -1710,12 +1727,12 @@ private fun AddHealthRecordDialog(cat: Cat, onDismiss: () -> Unit, onSave: (Stri
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AddCatDialog(onDismiss: () -> Unit, onSave: (String,String,String,String,String) -> Unit) {
-    var name by remember { mutableStateOf("") }
-    var breed by remember { mutableStateOf("") }
-    var gender by remember { mutableStateOf("Kocur") }
-    var birth by remember { mutableStateOf("") }
-    var notes by remember { mutableStateOf("") }
+fun AddCatDialog(cat: Cat? = null, onDismiss: () -> Unit, onSave: (String,String,String,String,String) -> Unit) {
+    var name by remember(cat?.id) { mutableStateOf(cat?.name ?: "") }
+    var breed by remember(cat?.id) { mutableStateOf(cat?.breed ?: "") }
+    var gender by remember(cat?.id) { mutableStateOf(cat?.gender?.takeIf { it.isNotBlank() } ?: "Kocur") }
+    var birth by remember(cat?.id) { mutableStateOf(cat?.birth ?: "") }
+    var notes by remember(cat?.id) { mutableStateOf(cat?.notes ?: "") }
     var birthPickerOpen by remember { mutableStateOf(false) }
     val birthPickerState = rememberDatePickerState()
     val focusManager = LocalFocusManager.current
@@ -1723,7 +1740,7 @@ fun AddCatDialog(onDismiss: () -> Unit, onSave: (String,String,String,String,Str
         shape = RoundedCornerShape(28.dp), containerColor = CardBg,
         titleContentColor = Orange, textContentColor = MainText, tonalElevation = 12.dp,
         onDismissRequest = onDismiss,
-        title = { Text(tr("Dodaj swojego kota")) },
+        title = { Text(if (cat == null) tr("Dodaj swojego kota") else "Edytuj profil kota") },
         text = {
             Column(Modifier.fillMaxWidth().pointerInput(Unit) { detectTapGestures { focusManager.clearFocus() } }, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(tr("Podstawowe informacje"), color = Orange, fontWeight = FontWeight.Bold)

@@ -4,6 +4,13 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import android.net.Uri
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
 
 data class Cat(val id: Long, val name: String, val breed: String, val birth: String, val notes: String, val weight: String, val photoPath: String = "", val gender: String = "")
 
@@ -66,6 +73,62 @@ class CatDatabase(private val appContext: Context) : SQLiteOpenHelper(appContext
             while (c.moveToNext()) rows += CatReminder(c.getLong(0), c.getLong(1), c.getString(2), c.getString(3), c.getString(4), c.getString(5), c.getString(6), c.getInt(7))
         }
         return rows
+    }
+
+    fun updateReminder(id: Long, kind: String, title: String, date: String, time: String, leadMinutes: Int) {
+        val values = ContentValues().apply {
+            put("kind", kind); put("title", title); put("date", date); put("time", time)
+            put("lead_minutes", leadMinutes); put("notified", 0)
+        }
+        writableDatabase.update("reminders", values, "id=?", arrayOf(id.toString()))
+    }
+
+    fun exportBackup(uri: Uri) {
+        writableDatabase.rawQuery("PRAGMA wal_checkpoint(FULL)", null).use { }
+        close()
+        val databaseFile = appContext.getDatabasePath("koci_swiat.db")
+        appContext.contentResolver.openOutputStream(uri)?.use { output ->
+            ZipOutputStream(output).use { zip ->
+                if (!databaseFile.exists()) throw IllegalStateException("Brak bazy danych.")
+                zip.putNextEntry(ZipEntry("koci_swiat.db"))
+                FileInputStream(databaseFile).use { it.copyTo(zip) }
+                zip.closeEntry()
+            }
+        } ?: throw IllegalStateException("Nie można zapisać kopii.")
+    }
+
+    fun restoreBackup(uri: Uri) {
+        close()
+        val databaseFile = appContext.getDatabasePath("koci_swiat.db")
+        val temporaryFile = File(appContext.cacheDir, "restore_koci_swiat.db")
+        var found = false
+        appContext.contentResolver.openInputStream(uri)?.use { input ->
+            ZipInputStream(input).use { zip ->
+                var entry = zip.nextEntry
+                while (entry != null) {
+                    if (entry.name == "koci_swiat.db") {
+                        FileOutputStream(temporaryFile).use { zip.copyTo(it) }
+                        found = true
+                    }
+                    zip.closeEntry()
+                    entry = zip.nextEntry
+                }
+            }
+        } ?: throw IllegalStateException("Nie można odczytać kopii.")
+        if (!found) throw IllegalArgumentException("To nie jest kopia Kociego Świata.")
+        val check = SQLiteDatabase.openDatabase(temporaryFile.absolutePath, null, SQLiteDatabase.OPEN_READONLY)
+        try {
+            check.rawQuery("SELECT name FROM sqlite_master WHERE type='table' AND name='cats'", null).use {
+                if (!it.moveToFirst()) throw IllegalArgumentException("Baza kopii jest nieprawidłowa.")
+            }
+        } finally { check.close() }
+        databaseFile.parentFile?.mkdirs()
+        File(databaseFile.path + "-wal").delete()
+        File(databaseFile.path + "-shm").delete()
+        if (!temporaryFile.renameTo(databaseFile)) {
+            temporaryFile.copyTo(databaseFile, overwrite = true)
+            temporaryFile.delete()
+        }
     }
 
     fun deleteReminder(id: Long) {

@@ -10,8 +10,9 @@ data class Cat(val id: Long, val name: String, val breed: String, val birth: Str
 data class WeightMeasurement(val date: String, val value: Float)
 
 data class CatReminder(val id: Long, val catId: Long, val catName: String, val kind: String, val title: String, val date: String, val time: String, val leadMinutes: Int)
+data class HealthRecord(val id: Long, val catId: Long, val kind: String, val date: String, val details: String, val photoPath: String)
 
-class CatDatabase(private val appContext: Context) : SQLiteOpenHelper(appContext, "koci_swiat.db", null, 4) {
+class CatDatabase(private val appContext: Context) : SQLiteOpenHelper(appContext, "koci_swiat.db", null, 5) {
     fun loadTheme(): String = appContext.getSharedPreferences("koci_swiat_settings", Context.MODE_PRIVATE)
         .getString("theme", "Ciemny") ?: "Ciemny"
 
@@ -36,6 +37,7 @@ class CatDatabase(private val appContext: Context) : SQLiteOpenHelper(appContext
         db.execSQL("CREATE TABLE entries(id INTEGER PRIMARY KEY AUTOINCREMENT, cat_id INTEGER NOT NULL, kind TEXT NOT NULL, value TEXT NOT NULL, created_at TEXT NOT NULL)")
         db.execSQL("CREATE INDEX entries_cat_id_idx ON entries(cat_id)")
         db.execSQL("CREATE TABLE reminders(id INTEGER PRIMARY KEY AUTOINCREMENT, cat_id INTEGER NOT NULL, kind TEXT NOT NULL, title TEXT NOT NULL, date TEXT NOT NULL, time TEXT NOT NULL, lead_minutes INTEGER NOT NULL DEFAULT 1440, notified INTEGER NOT NULL DEFAULT 0)")
+        db.execSQL("CREATE TABLE health_records(id INTEGER PRIMARY KEY AUTOINCREMENT, cat_id INTEGER NOT NULL, kind TEXT NOT NULL, date TEXT NOT NULL, details TEXT NOT NULL, photo_path TEXT NOT NULL DEFAULT '')")
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -47,6 +49,7 @@ class CatDatabase(private val appContext: Context) : SQLiteOpenHelper(appContext
             db.execSQL("CREATE TABLE reminders(id INTEGER PRIMARY KEY AUTOINCREMENT, cat_id INTEGER NOT NULL, kind TEXT NOT NULL, title TEXT NOT NULL, date TEXT NOT NULL, time TEXT NOT NULL, lead_minutes INTEGER NOT NULL DEFAULT 1440, notified INTEGER NOT NULL DEFAULT 0)")
         }
         if (oldVersion < 4) db.execSQL("ALTER TABLE cats ADD COLUMN gender TEXT NOT NULL DEFAULT 'niepodano'")
+        if (oldVersion < 5) db.execSQL("CREATE TABLE health_records(id INTEGER PRIMARY KEY AUTOINCREMENT, cat_id INTEGER NOT NULL, kind TEXT NOT NULL, date TEXT NOT NULL, details TEXT NOT NULL, photo_path TEXT NOT NULL DEFAULT '')")
     }
 
     fun addReminder(catId: Long, kind: String, title: String, date: String, time: String, leadMinutes: Int): Long {
@@ -85,6 +88,20 @@ class CatDatabase(private val appContext: Context) : SQLiteOpenHelper(appContext
     fun updateCatPhoto(catId: Long, photoPath: String) {
         val v = ContentValues().apply { put("photo_path", photoPath) }
         writableDatabase.update("cats", v, "id=?", arrayOf(catId.toString()))
+    }
+
+
+    fun addHealthRecord(catId: Long, kind: String, date: String, details: String, photoPath: String): Long {
+        val values = ContentValues().apply { put("cat_id", catId); put("kind", kind); put("date", date); put("details", details); put("photo_path", photoPath) }
+        return writableDatabase.insert("health_records", null, values)
+    }
+
+    fun healthRecords(catId: Long): List<HealthRecord> {
+        val rows = mutableListOf<HealthRecord>()
+        readableDatabase.rawQuery("SELECT id,cat_id,kind,date,details,photo_path FROM health_records WHERE cat_id=? ORDER BY date DESC,id DESC", arrayOf(catId.toString())).use { cursor ->
+            while (cursor.moveToNext()) rows += HealthRecord(cursor.getLong(0), cursor.getLong(1), cursor.getString(2), cursor.getString(3), cursor.getString(4), cursor.getString(5) ?: "")
+        }
+        return rows
     }
 
     fun addEntry(catId: Long, kind: String, value: String) {

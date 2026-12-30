@@ -4,6 +4,7 @@ import android.net.Uri
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
+import android.media.RingtoneManager
 import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.sin
@@ -498,6 +499,15 @@ private fun localizedBreedDescription(breed: BreedInfo): String = when (activeLa
 }
 
 private const val REMINDER_CHANNEL_ID = "koci_swiat_reminders"
+private const val REMINDER_SOUND_PREF = "reminder_sound"
+private fun reminderChannelId(sound: String) = "koci_swiat_reminders_$sound"
+private fun reminderSoundUri(sound: String): Uri? = when (sound) {
+    "alarm" -> RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+    "silent" -> null
+    else -> RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+}
+private fun selectedReminderSound(context: Context): String =
+    context.getSharedPreferences("koci_swiat_settings", Context.MODE_PRIVATE).getString(REMINDER_SOUND_PREF, "standard") ?: "standard"
 private fun reminderTime(date: String, time: String): Long? = try {
     SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.ROOT).apply { isLenient = false }.parse("$date $time")?.time
 } catch (_: Exception) { null }
@@ -508,13 +518,14 @@ private fun reminderLeadLabel(minutes: Int): String = when (minutes) {
     0 -> "w chwili terminu"
     else -> "$minutes min przed"
 }
-private fun scheduleCatReminder(context: Context, reminderId: Long, catName: String, kind: String, title: String, date: String, time: String, leadMinutes: Int) {
+private fun scheduleCatReminder(context: Context, reminderId: Long, catName: String, kind: String, title: String, date: String, time: String, leadMinutes: Int, sound: String = selectedReminderSound(context)) {
     val eventTime = reminderTime(date, time) ?: return
     val triggerAt = eventTime - leadMinutes * 60_000L
     val intent = Intent(context, ReminderReceiver::class.java).apply {
         action = "pl.kociswiat.app.REMINDER_$reminderId"
         putExtra("reminder_id", reminderId.toInt()); putExtra("cat_name", catName)
         putExtra("kind", kind); putExtra("title", title); putExtra("event_date", date); putExtra("event_time", time)
+        putExtra("reminder_sound", sound)
     }
     val pending = PendingIntent.getBroadcast(context, reminderId.toInt(), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
@@ -537,13 +548,20 @@ class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(NotificationChannel(REMINDER_CHANNEL_ID, "Przypomnienia o kocie", NotificationManager.IMPORTANCE_HIGH))
+        val sound = intent.getStringExtra("reminder_sound") ?: selectedReminderSound(context)
+        val channelId = reminderChannelId(sound)
+        if (Build.VERSION.SDK_INT >= 26) {
+            val channel = NotificationChannel(channelId, "Przypomnienia o kocie", NotificationManager.IMPORTANCE_HIGH)
+            channel.setSound(reminderSoundUri(sound), android.media.AudioAttributes.Builder()
+                .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION).build())
+            manager.createNotificationChannel(channel)
+        }
         val cat = intent.getStringExtra("cat_name") ?: "Twój kot"
         val kind = intent.getStringExtra("kind") ?: "Ważny termin"
         val title = intent.getStringExtra("title") ?: kind
         val date = intent.getStringExtra("event_date") ?: ""
         val time = intent.getStringExtra("event_time") ?: ""
-        val notification = NotificationCompat.Builder(context, REMINDER_CHANNEL_ID).setSmallIcon(R.drawable.ic_launcher)
+        val notification = NotificationCompat.Builder(context, channelId).setSmallIcon(R.drawable.ic_launcher)
             .setContentTitle("$kind – $cat").setContentText("$title • $date, $time")
             .setStyle(NotificationCompat.BigTextStyle().bigText("$title - $cat - Termin: $date, $time"))
             .setPriority(NotificationCompat.PRIORITY_HIGH).setAutoCancel(true).build()
@@ -1148,9 +1166,10 @@ fun KociSwiat(db: CatDatabase) {
         }
     }
     reminderCat?.let { cat ->
-        ReminderDialog(cat = cat, onDismiss = { reminderCat = null }) { kind, title, date, time, lead ->
+        ReminderDialog(cat = cat, initialSound = selectedReminderSound(appContext), onDismiss = { reminderCat = null }) { kind, title, date, time, lead, sound ->
+            appContext.getSharedPreferences("koci_swiat_settings", Context.MODE_PRIVATE).edit().putString(REMINDER_SOUND_PREF, sound).apply()
             val id = db.addReminder(cat.id, kind, title, date, time, lead)
-            if (id > 0) scheduleCatReminder(appContext, id, cat.name, kind, title, date, time, lead)
+            if (id > 0) scheduleCatReminder(appContext, id, cat.name, kind, title, date, time, lead, sound)
             reminders = db.reminders()
             reminderCat = null
         }
@@ -1270,12 +1289,13 @@ private fun AboutDialog(onDismiss: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ReminderDialog(cat: Cat, onDismiss: () -> Unit, onSave: (String, String, String, String, Int) -> Unit) {
+private fun ReminderDialog(cat: Cat, initialSound: String, onDismiss: () -> Unit, onSave: (String, String, String, String, Int, String) -> Unit) {
     var kind by remember { mutableStateOf("Szczepienie") }
     var title by remember { mutableStateOf("") }
     var date by remember { mutableStateOf("") }
     var time by remember { mutableStateOf("10:00") }
     var lead by remember { mutableStateOf(1440) }
+    var sound by remember { mutableStateOf(initialSound) }
     var datePickerOpen by remember { mutableStateOf(false) }
     val datePickerState = rememberDatePickerState()
     AlertDialog(
@@ -1320,12 +1340,25 @@ private fun ReminderDialog(cat: Cat, onDismiss: () -> Unit, onSave: (String, Str
                         }
                     }
                 }
+                Text("Dźwięk przypomnienia", color = Orange, fontWeight = FontWeight.Bold)
+                listOf("standard" to "Delikatny", "alarm" to "Alarmowy", "silent" to "Bez dźwięku").forEach { (value, label) ->
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = sound == value, onClick = { sound = value })
+                        Text(label, color = if (sound == value) Orange else MainText, modifier = Modifier.weight(1f))
+                        if (value != "silent") TextButton(onClick = {
+                            runCatching {
+                                val uri = reminderSoundUri(value)
+                                if (uri != null) RingtoneManager.getRingtone(appContext, uri)?.play()
+                            }
+                        }) { Text("Odsłuchaj") }
+                    }
+                }
                 Text(tr("Włącz powiadomienia aplikacji w telefonie, aby otrzymywać przypomnienia."), color = Muted, style = MaterialTheme.typography.bodySmall)
             }
         },
         confirmButton = {
             TextButton(enabled = title.isNotBlank() && date.matches(Regex("\\d{4}-\\d{2}-\\d{2}")) && time.matches(Regex("\\d{2}:\\d{2}")),
-                onClick = { onSave(kind, title.trim(), date, time, lead) }) { Text(tr("Zapisz termin")) }
+                onClick = { onSave(kind, title.trim(), date, time, lead, sound) }) { Text(tr("Zapisz termin")) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Anuluj")) } }
     )

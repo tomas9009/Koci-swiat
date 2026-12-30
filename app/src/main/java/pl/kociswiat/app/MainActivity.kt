@@ -644,7 +644,7 @@ fun KociSwiat(db: CatDatabase) {
                         Card(onClick = { selected = if (selected?.id == cat.id) null else cat },
                             colors = CardDefaults.cardColors(containerColor = CardBg), shape = RoundedCornerShape(18.dp)) {
                             Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
-                                CatPhoto(cat.photoPath, Modifier.size(64.dp))
+                                CatPhoto(cat.photoPath, Modifier.size(72.dp).clip(RoundedCornerShape(22.dp)).background(Color(0xFF49301B), RoundedCornerShape(22.dp)))
                                 Spacer(Modifier.width(13.dp))
                                 Column(Modifier.weight(1f)) {
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {

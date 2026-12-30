@@ -643,7 +643,14 @@ fun KociSwiat(db: CatDatabase) {
                                 CatPhoto(cat.photoPath, Modifier.size(64.dp))
                                 Spacer(Modifier.width(13.dp))
                                 Column(Modifier.weight(1f)) {
-                                    Text(cat.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                        Text(cat.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                                        if (cat.gender == "Kocur") {
+                                            Text("♂", color = Color(0xFF42A5F5), fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                                        } else if (cat.gender == "Kotka") {
+                                            Text("♀", color = Color(0xFFE879B9), fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                                        }
+                                    }
                                     Text(if (cat.breed.isBlank()) tr("Rasa niepodana") else cat.breed, color = Muted)
                                     Text(if (cat.weight.isBlank()) tr("Waga: brak pomiaru") else tr("Waga: ") + cat.weight, color = Orange)
                                 }

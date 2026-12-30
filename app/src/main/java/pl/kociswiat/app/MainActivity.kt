@@ -653,6 +653,7 @@ fun KociSwiat(db: CatDatabase) {
                                     HomeTile(tr("Rasy kotów"), "🐾", Modifier.weight(1f).height(82.dp)) { tab = "Rasy" }
                                 }
                             }
+                            HomeTile("Książeczka zdrowia", "📖", Modifier.fillMaxWidth()) { tab = "Zdrowie" }
 
                         }
                     }

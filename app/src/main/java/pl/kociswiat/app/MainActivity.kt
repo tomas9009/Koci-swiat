@@ -1310,7 +1310,7 @@ private fun ReminderDialog(cat: Cat, initialSound: String, onDismiss: () -> Unit
         onDismissRequest = onDismiss,
         title = { Text(tr("Nowy termin – ") + cat.name) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(tr("Rodzaj przypomnienia"), fontWeight = FontWeight.Bold)
                 Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     listOf(
@@ -1347,16 +1347,38 @@ private fun ReminderDialog(cat: Cat, initialSound: String, onDismiss: () -> Unit
                     }
                 }
                 Text("Dźwięk przypomnienia", color = Orange, fontWeight = FontWeight.Bold)
-                listOf("standard" to "Delikatny", "alarm" to "Alarmowy", "silent" to "Bez dźwięku").forEach { (value, label) ->
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(selected = sound == value, onClick = { sound = value })
-                        Text(label, color = if (sound == value) Orange else MainText, modifier = Modifier.weight(1f))
-                        if (value != "silent") TextButton(onClick = {
-                            runCatching {
-                                val uri = reminderSoundUri(value)
-                                if (uri != null) RingtoneManager.getRingtone(context, uri)?.play()
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("standard" to "Delikatny", "alarm" to "Alarmowy", "silent" to "Bez dźwięku").forEach { (value, label) ->
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp),
+                            colors = CardDefaults.cardColors(containerColor = if (sound == value) Orange.copy(alpha = 0.10f) else Color(0xFF292929)),
+                            border = androidx.compose.foundation.BorderStroke(
+                                if (sound == value) 1.5.dp else 1.dp,
+                                if (sound == value) Orange else Muted.copy(alpha = 0.25f)
+                            )
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                RadioButton(selected = sound == value, onClick = { sound = value })
+                                Text(
+                                    label,
+                                    color = if (sound == value) Orange else MainText,
+                                    fontWeight = if (sound == value) FontWeight.SemiBold else FontWeight.Normal,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                if (value != "silent") {
+                                    TextButton(onClick = {
+                                        runCatching {
+                                            val uri = reminderSoundUri(value)
+                                            if (uri != null) RingtoneManager.getRingtone(context, uri)?.play()
+                                        }
+                                    }) { Text("Odsłuchaj", maxLines = 1) }
+                                }
                             }
-                        }) { Text("Odsłuchaj") }
+                        }
                     }
                 }
                 Text(tr("Włącz powiadomienia aplikacji w telefonie, aby otrzymywać przypomnienia."), color = Muted, style = MaterialTheme.typography.bodySmall)

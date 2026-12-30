@@ -18,6 +18,8 @@ import java.util.Locale
 import android.os.Bundle
 import android.widget.ImageView
 import android.graphics.BitmapFactory
+import java.io.File
+import androidx.core.content.FileProvider
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -60,6 +62,33 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.window.Dialog
+
+private fun createCameraPhotoUri(context: Context): Uri {
+    val directory = File(context.cacheDir, "camera_photos").apply { mkdirs() }
+    val photo = File(directory, "cat_${System.currentTimeMillis()}.jpg")
+    return FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", photo)
+}
+
+@Composable
+private fun PhotoSourceDialog(onGallery: () -> Unit, onCamera: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(24.dp),
+        containerColor = CardBg,
+        title = { Text("Dodaj zdjęcie", color = Orange, fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Button(onClick = onGallery, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
+                    Text("🖼️  Wybierz z galerii")
+                }
+                OutlinedButton(onClick = onCamera, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
+                    Text("📷  Zrób zdjęcie aparatem")
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Anuluj", color = Orange) } }
+    )
+}
 
 private var activeTheme by mutableStateOf("Ciemny")
 private var activeLanguage by mutableStateOf("pl")
@@ -517,6 +546,8 @@ fun KociSwiat(db: CatDatabase) {
         selected = selected?.let { old -> cats.firstOrNull { it.id == old.id } }
     }
 
+    var photoSourceOpen by remember { mutableStateOf(false) }
+    var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         val cat = selected
         if (uri != null && cat != null) {
@@ -526,6 +557,15 @@ fun KociSwiat(db: CatDatabase) {
                 refresh()
             } catch (_: Exception) { }
         }
+    }
+    val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
+        val cat = selected
+        val uri = pendingCameraUri
+        if (success && cat != null && uri != null) {
+            db.updateCatPhoto(cat.id, uri.toString())
+            refresh()
+        }
+        pendingCameraUri = null
     }
 
     Scaffold(
@@ -741,7 +781,7 @@ fun KociSwiat(db: CatDatabase) {
                                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                                     ) {
                                         Button(
-                                            onClick = { photoPicker.launch(arrayOf("image/*")) },
+                                            onClick = { photoSourceOpen = true },
                                             modifier = Modifier.weight(1f),
                                             shape = RoundedCornerShape(14.dp)
                                         ) { Text(tr("Zmień zdjęcie")) }
@@ -995,6 +1035,17 @@ fun KociSwiat(db: CatDatabase) {
             reminderCat = null
         }
     }
+    if (photoSourceOpen) PhotoSourceDialog(
+        onGallery = { photoSourceOpen = false; photoPicker.launch(arrayOf("image/*")) },
+        onCamera = {
+            photoSourceOpen = false
+            runCatching { createCameraPhotoUri(appContext) }.onSuccess { uri ->
+                pendingCameraUri = uri
+                cameraLauncher.launch(uri)
+            }
+        },
+        onDismiss = { photoSourceOpen = false }
+    )
     if (add) AddCatDialog({ add = false }) { n,b,d,note,gender -> db.addCat(n,b,d,note,gender); refresh(); add = false }
     if (entry && selected != null) EntryDialog({ entry = false }) { kind,value ->
         selected?.let { db.addEntry(it.id,kind,value) }; refresh(); entry = false
@@ -1327,8 +1378,15 @@ private fun AddHealthRecordDialog(cat: Cat, onDismiss: () -> Unit, onSave: (Stri
     var date by remember { mutableStateOf(SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(java.util.Date())) }
     var details by remember { mutableStateOf("") }
     var photoPath by remember { mutableStateOf("") }
+    var photoSourceOpen by remember { mutableStateOf(false) }
+    var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
+    val context = androidx.compose.ui.platform.LocalContext.current
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) photoPath = uri.toString()
+    }
+    val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
+        if (success) pendingCameraUri?.let { photoPath = it.toString() }
+        pendingCameraUri = null
     }
     AlertDialog(
         shape = RoundedCornerShape(28.dp), containerColor = CardBg,
@@ -1346,7 +1404,7 @@ private fun AddHealthRecordDialog(cat: Cat, onDismiss: () -> Unit, onSave: (Stri
                 }
                 OutlinedTextField(value = date, onValueChange = { date = it }, label = { Text("Data (RRRR-MM-DD)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = details, onValueChange = { details = it }, label = { Text("Opis / zalecenia weterynarza") }, minLines = 3, modifier = Modifier.fillMaxWidth())
-                OutlinedButton(onClick = { photoPicker.launch(arrayOf("image/*")) }, modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(onClick = { photoSourceOpen = true }, modifier = Modifier.fillMaxWidth()) {
                     Text(if (photoPath.isBlank()) "Dodaj zdjęcie lub dokument" else "Zmień załączone zdjęcie")
                 }
                 if (photoPath.isNotBlank()) CatPhoto(photoPath, Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(12.dp)))
@@ -1354,6 +1412,17 @@ private fun AddHealthRecordDialog(cat: Cat, onDismiss: () -> Unit, onSave: (Stri
         },
         confirmButton = { TextButton(enabled = details.isNotBlank() && date.matches(Regex("\\d{4}-\\d{2}-\\d{2}")), onClick = { onSave(kind, date, details.trim(), photoPath) }) { Text(tr("Zapisz")) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Anuluj")) } }
+    )
+    if (photoSourceOpen) PhotoSourceDialog(
+        onGallery = { photoSourceOpen = false; photoPicker.launch(arrayOf("image/*")) },
+        onCamera = {
+            photoSourceOpen = false
+            runCatching { createCameraPhotoUri(context) }.onSuccess { uri ->
+                pendingCameraUri = uri
+                cameraLauncher.launch(uri)
+            }
+        },
+        onDismiss = { photoSourceOpen = false }
     )
 }
 

@@ -661,6 +661,7 @@ fun KociSwiat(db: CatDatabase) {
     var add by remember { mutableStateOf(false) }
     var editingCat by remember { mutableStateOf<Cat?>(null) }
     var deletingCat by remember { mutableStateOf<Cat?>(null) }
+    var photoToRemoveRecord by remember { mutableStateOf<HealthRecord?>(null) }
     var entry by remember { mutableStateOf(false) }
     var tab by remember { mutableStateOf("Start") }
     var lastBackPressedAt by remember { mutableStateOf(0L) }
@@ -1024,8 +1025,13 @@ fun KociSwiat(db: CatDatabase) {
                                                             .clip(RoundedCornerShape(10.dp))
                                                             .clickable { previewPhotoPath = record.photoPath }
                                                     )
-                                                    TextButton(onClick = { previewPhotoPath = record.photoPath }) {
-                                                        Text("Powiększ zdjęcie", color = Orange)
+                                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                        TextButton(onClick = { previewPhotoPath = record.photoPath }) {
+                                                            Text("Powiększ zdjęcie", color = Orange)
+                                                        }
+                                                        TextButton(onClick = { photoToRemoveRecord = record }) {
+                                                            Text("Usuń zdjęcie", color = Color(0xFFE57373))
+                                                        }
                                                     }
                                                 }
                                             }
@@ -1265,6 +1271,20 @@ fun KociSwiat(db: CatDatabase) {
         },
         onDismiss = { photoSourceOpen = false }
     )
+    photoToRemoveRecord?.let { record ->
+        AlertDialog(
+            onDismissRequest = { photoToRemoveRecord = null },
+            shape = RoundedCornerShape(24.dp), containerColor = CardBg,
+            title = { Text("Usunąć zdjęcie?", color = Orange, fontWeight = FontWeight.Bold) },
+            text = { Text("Zdjęcie zostanie usunięte z tego wpisu książeczki zdrowia. Sam wpis i jego opis pozostaną bez zmian.", color = MainText) },
+            confirmButton = { TextButton(onClick = {
+                db.updateHealthRecordPhoto(record.id, "")
+                refresh()
+                photoToRemoveRecord = null
+            }) { Text("Usuń zdjęcie", color = Color(0xFFE57373)) } },
+            dismissButton = { TextButton(onClick = { photoToRemoveRecord = null }) { Text("Anuluj", color = Orange) } }
+        )
+    }
     if (add) AddCatDialog(onDismiss = { add = false }) { n,b,d,note,gender -> db.addCat(n,b,d,note,gender); refresh(); add = false; playCatSavedSound() }
     editingCat?.let { cat ->
         AddCatDialog(cat = cat, onDismiss = { editingCat = null }) { n,b,d,note,gender ->

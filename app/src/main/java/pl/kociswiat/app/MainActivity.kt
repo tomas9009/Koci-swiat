@@ -41,7 +41,6 @@ import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.MonitorWeight
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.runtime.*
 import kotlinx.coroutines.Dispatchers
@@ -549,7 +548,7 @@ fun KociSwiat(db: CatDatabase) {
             NavigationBar(containerColor = Color(0xFF080808)) {
                 val items = listOf("Start", "Koty", "Karmienie", "Waga", "Więcej")
                 val labels = items
-                val icons = listOf(Icons.Filled.Home, Icons.Filled.Pets, Icons.Filled.Restaurant, Icons.Filled.MonitorWeight, Icons.Filled.MoreHoriz)
+                val icons = listOf(Icons.Filled.Home, Icons.Filled.Pets, Icons.Filled.Restaurant, Icons.Filled.History, Icons.Filled.MoreHoriz)
                 items.forEachIndexed { index, destination ->
                     NavigationBarItem(
                         selected = tab == destination,
@@ -606,7 +605,7 @@ fun KociSwiat(db: CatDatabase) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     HomeTile(tr("Moje koty"), "🐈", Modifier.weight(1f).height(82.dp)) { tab = "Koty" }
                                     HomeTile(tr("Karmienie"), "🥣", Modifier.weight(1f).height(82.dp)) { tab = "Karmienie" }
-                                    HomeTile(tr("Waga"), "⚖️", Modifier.weight(1f).height(82.dp)) { tab = "Waga" }
+                                    HomeTile(tr("Waga"), "📈", Modifier.weight(1f).height(82.dp)) { tab = "Waga" }
                                 }
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     HomeTile(tr("Zdrowie"), "💗", Modifier.weight(1f).height(82.dp)) { tab = "Zdrowie" }
@@ -628,7 +627,7 @@ fun KociSwiat(db: CatDatabase) {
             if (tab != "Start") {
                 item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Tile(tr("MOJE KOTY"), cats.size.toString(), "🐾", Modifier.weight(1f))
-                    Tile(tr("Z WAGĄ"), cats.count { it.weight.isNotBlank() }.toString(), "⚖️", Modifier.weight(1f))
+                    Tile(tr("Z WAGĄ"), cats.count { it.weight.isNotBlank() }.toString(), "📊", Modifier.weight(1f))
                 } }
                 if (tab != "Przypomnienia") item { Text(tr(when(tab) {
                     "Koty" -> "Twoje koty"; "Opieka" -> "Centrum opieki"

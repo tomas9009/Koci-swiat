@@ -1296,6 +1296,7 @@ private fun ReminderDialog(cat: Cat, initialSound: String, onDismiss: () -> Unit
     var time by remember { mutableStateOf("10:00") }
     var lead by remember { mutableStateOf(1440) }
     var sound by remember { mutableStateOf(initialSound) }
+    val context = androidx.compose.ui.platform.LocalContext.current
     var datePickerOpen by remember { mutableStateOf(false) }
     val datePickerState = rememberDatePickerState()
     AlertDialog(
@@ -1348,7 +1349,7 @@ private fun ReminderDialog(cat: Cat, initialSound: String, onDismiss: () -> Unit
                         if (value != "silent") TextButton(onClick = {
                             runCatching {
                                 val uri = reminderSoundUri(value)
-                                if (uri != null) RingtoneManager.getRingtone(appContext, uri)?.play()
+                                if (uri != null) RingtoneManager.getRingtone(context, uri)?.play()
                             }
                         }) { Text("Odsłuchaj") }
                     }

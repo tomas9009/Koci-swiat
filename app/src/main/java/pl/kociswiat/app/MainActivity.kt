@@ -480,6 +480,7 @@ fun KociSwiat(db: CatDatabase) {
     var settingsOpen by remember { mutableStateOf(false) }
     var aboutOpen by remember { mutableStateOf(false) }
     var reminderCat by remember { mutableStateOf<Cat?>(null) }
+    var healthCat by remember { mutableStateOf<Cat?>(null) }
     var reminders by remember { mutableStateOf(db.reminders()) }
     val appContext = androidx.compose.ui.platform.LocalContext.current
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
@@ -836,16 +837,27 @@ fun KociSwiat(db: CatDatabase) {
                     }
                 }
                 "Zdrowie" -> {
-                    item { InfoCard(tr("Zdrowie kota"), tr("Zapisuj informacje o zdrowiu i dodawaj terminy wizyt oraz szczepień.")) }
+                    item { InfoCard("Kocia książeczka zdrowia", "Zapisuj szczepienia, wizyty, leki, wyniki badań i dodawaj zdjęcia dokumentów lub zmian.") }
                     item { Button(onClick = { tab = "Przypomnienia" }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Orange, contentColor = Color.Black)) { Text(tr("Wizyty i szczepienia")) } }
                     items(cats, key = { "health-${it.id}" }) { cat ->
-                        val health = db.history(cat.id).filter { it.startsWith("Zdrowie:") }
-                        Card(colors = CardDefaults.cardColors(containerColor = CardBg)) {
-                            Column(Modifier.fillMaxWidth().padding(14.dp)) {
-                                Text(cat.name, fontWeight = FontWeight.Bold)
-                                if (health.isEmpty()) Text(tr("Brak notatek zdrowotnych"), color = Muted)
-                                else health.forEach { Text(it, color = Muted) }
-                                TextButton(onClick = { selected = cat; entry = true }) { Text(tr("Dodaj notatkę"), color = Orange) }
+                        val records = db.healthRecords(cat.id)
+                        Card(colors = CardDefaults.cardColors(containerColor = CardBg), shape = RoundedCornerShape(18.dp)) {
+                            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    CatPhoto(cat.photoPath, Modifier.size(48.dp))
+                                    Spacer(Modifier.width(10.dp))
+                                    Text(cat.name, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                                    Button(onClick = { healthCat = cat }, colors = ButtonDefaults.buttonColors(containerColor = Orange, contentColor = Color.Black)) { Text("Dodaj wpis") }
+                                }
+                                if (records.isEmpty()) Text("Książeczka zdrowia jest jeszcze pusta.", color = Muted)
+                                records.forEach { record ->
+                                    Column(Modifier.fillMaxWidth().background(Bg, RoundedCornerShape(12.dp)).padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                        Text(record.kind, color = Orange, fontWeight = FontWeight.Bold)
+                                        Text(record.date, color = Muted, style = MaterialTheme.typography.labelSmall)
+                                        Text(record.details, color = MainText)
+                                        if (record.photoPath.isNotBlank()) CatPhoto(record.photoPath, Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(10.dp)))
+                                    }
+                                }
                             }
                         }
                     }
@@ -932,6 +944,13 @@ fun KociSwiat(db: CatDatabase) {
         onDismiss = { settingsOpen = false }
     )
     if (aboutOpen) AboutDialog(onDismiss = { aboutOpen = false })
+    healthCat?.let { cat ->
+        AddHealthRecordDialog(cat = cat, onDismiss = { healthCat = null }) { kind, date, details, photo ->
+            if (photo.isNotBlank()) runCatching { db.keepPhotoPermission(Uri.parse(photo)) }
+            db.addHealthRecord(cat.id, kind, date, details, photo)
+            healthCat = null
+        }
+    }
     reminderCat?.let { cat ->
         ReminderDialog(cat = cat, onDismiss = { reminderCat = null }) { kind, title, date, time, lead ->
             val id = db.addReminder(cat.id, kind, title, date, time, lead)
@@ -1238,6 +1257,44 @@ private fun InfoCard(title: String, body: String) {
     Card(colors = CardDefaults.cardColors(containerColor = CardBg), shape = RoundedCornerShape(18.dp)) {
         Column(Modifier.padding(17.dp)) { Text(title, color = Orange, fontWeight = FontWeight.Bold); Spacer(Modifier.height(7.dp)); Text(body, color = Muted) }
     }
+}
+
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AddHealthRecordDialog(cat: Cat, onDismiss: () -> Unit, onSave: (String, String, String, String) -> Unit) {
+    var kind by remember { mutableStateOf("Wizyta u weterynarza") }
+    var date by remember { mutableStateOf(SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(java.util.Date())) }
+    var details by remember { mutableStateOf("") }
+    var photoPath by remember { mutableStateOf("") }
+    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri != null) photoPath = uri.toString()
+    }
+    AlertDialog(
+        shape = RoundedCornerShape(28.dp), containerColor = CardBg,
+        titleContentColor = Orange, textContentColor = MainText,
+        onDismissRequest = onDismiss,
+        title = { Text("Książeczka zdrowia • ${cat.name}") },
+        text = {
+            Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Rodzaj wpisu", color = Orange, fontWeight = FontWeight.Bold)
+                listOf("Wizyta u weterynarza", "Szczepienie", "Odrobaczanie", "Lek / leczenie", "Wynik badania", "Inne").forEach { option ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = kind == option, onClick = { kind = option })
+                        Text(option, color = if (kind == option) Orange else MainText)
+                    }
+                }
+                OutlinedTextField(value = date, onValueChange = { date = it }, label = { Text("Data (RRRR-MM-DD)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = details, onValueChange = { details = it }, label = { Text("Opis / zalecenia weterynarza") }, minLines = 3, modifier = Modifier.fillMaxWidth())
+                OutlinedButton(onClick = { photoPicker.launch(arrayOf("image/*")) }, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (photoPath.isBlank()) "Dodaj zdjęcie lub dokument" else "Zmień załączone zdjęcie")
+                }
+                if (photoPath.isNotBlank()) CatPhoto(photoPath, Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(12.dp)))
+            }
+        },
+        confirmButton = { TextButton(enabled = details.isNotBlank() && date.matches(Regex("\\d{4}-\\d{2}-\\d{2}")), onClick = { onSave(kind, date, details.trim(), photoPath) }) { Text(tr("Zapisz")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Anuluj")) } }
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

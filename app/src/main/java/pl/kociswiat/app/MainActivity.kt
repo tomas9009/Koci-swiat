@@ -26,6 +26,8 @@ import android.os.Bundle
 import android.widget.ImageView
 import android.widget.Toast
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import androidx.exifinterface.media.ExifInterface
 import java.io.File
 import androidx.core.content.FileProvider
 import androidx.activity.ComponentActivity
@@ -1420,11 +1422,31 @@ private fun CatPhoto(path: String, modifier: Modifier = Modifier) {
                 if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@runCatching null
                 var sample = 1
                 while (bounds.outWidth / sample > 512 || bounds.outHeight / sample > 512) sample *= 2
+                val orientation = resolver.openInputStream(uri)?.use { stream ->
+                    ExifInterface(stream).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
+                } ?: ExifInterface.ORIENTATION_NORMAL
                 val options = BitmapFactory.Options().apply {
                     inSampleSize = sample
                     inPreferredConfig = android.graphics.Bitmap.Config.RGB_565
                 }
-                resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options)?.asImageBitmap() }
+                val decoded = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+                    ?: return@runCatching null
+                val matrix = Matrix().apply {
+                    when (orientation) {
+                        ExifInterface.ORIENTATION_ROTATE_90 -> postRotate(90f)
+                        ExifInterface.ORIENTATION_ROTATE_180 -> postRotate(180f)
+                        ExifInterface.ORIENTATION_ROTATE_270 -> postRotate(270f)
+                        ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> postScale(-1f, 1f)
+                        ExifInterface.ORIENTATION_FLIP_VERTICAL -> postScale(1f, -1f)
+                        ExifInterface.ORIENTATION_TRANSPOSE -> { postRotate(90f); postScale(-1f, 1f) }
+                        ExifInterface.ORIENTATION_TRANSVERSE -> { postRotate(270f); postScale(-1f, 1f) }
+                    }
+                }
+                val finalBitmap = if (matrix.isIdentity) decoded else android.graphics.Bitmap.createBitmap(
+                    decoded, 0, 0, decoded.width, decoded.height, matrix, true
+                )
+                if (finalBitmap !== decoded) decoded.recycle()
+                finalBitmap.asImageBitmap()
             }.getOrNull()
         }
     }

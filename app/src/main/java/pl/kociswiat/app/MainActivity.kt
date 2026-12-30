@@ -17,10 +17,12 @@ import java.text.SimpleDateFormat
 import java.util.Locale
 import android.os.Bundle
 import android.widget.ImageView
+import android.widget.Toast
 import android.graphics.BitmapFactory
 import java.io.File
 import androidx.core.content.FileProvider
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -507,6 +509,7 @@ fun KociSwiat(db: CatDatabase) {
     var add by remember { mutableStateOf(false) }
     var entry by remember { mutableStateOf(false) }
     var tab by remember { mutableStateOf("Start") }
+    var lastBackPressedAt by remember { mutableStateOf(0L) }
     var breedSearch by remember { mutableStateOf("") }
     var expandedBreed by remember { mutableStateOf<String?>(null) }
     var settingsOpen by remember { mutableStateOf(false) }
@@ -544,6 +547,25 @@ fun KociSwiat(db: CatDatabase) {
     fun refresh() {
         cats = db.cats()
         selected = selected?.let { old -> cats.firstOrNull { it.id == old.id } }
+    }
+
+    val anyDialogOpen = add || entry || settingsOpen || aboutOpen ||
+        reminderCat != null || healthCat != null || previewPhotoPath != null || photoSourceOpen
+
+    BackHandler(enabled = !anyDialogOpen) {
+        if (tab != "Start") {
+            tab = "Start"
+            selected = null
+            lastBackPressedAt = 0L
+        } else {
+            val now = System.currentTimeMillis()
+            if (now - lastBackPressedAt < 2000L) {
+                (appContext as? ComponentActivity)?.finish()
+            } else {
+                lastBackPressedAt = now
+                Toast.makeText(appContext, "Naciśnij jeszcze raz Wstecz, aby wyjść", Toast.LENGTH_SHORT).show()
+            }
+        }
     }
 
     var photoSourceOpen by remember { mutableStateOf(false) }

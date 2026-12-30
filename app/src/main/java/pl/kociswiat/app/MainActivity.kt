@@ -37,6 +37,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
@@ -1659,6 +1662,7 @@ private fun AddHealthRecordDialog(cat: Cat, onDismiss: () -> Unit, onSave: (Stri
     var photoSourceOpen by remember { mutableStateOf(false) }
     var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
     val context = androidx.compose.ui.platform.LocalContext.current
+    val focusManager = LocalFocusManager.current
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) photoPath = uri.toString()
     }
@@ -1672,7 +1676,7 @@ private fun AddHealthRecordDialog(cat: Cat, onDismiss: () -> Unit, onSave: (Stri
         onDismissRequest = onDismiss,
         title = { Text("Książeczka zdrowia • ${cat.name}") },
         text = {
-            Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.fillMaxWidth().pointerInput(Unit) { detectTapGestures { focusManager.clearFocus() } }.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Rodzaj wpisu", color = Orange, fontWeight = FontWeight.Bold)
                 listOf("Wizyta u weterynarza", "Szczepienie", "Odrobaczanie", "Lek / leczenie", "Wynik badania", "Inne").forEach { option ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1714,13 +1718,14 @@ fun AddCatDialog(onDismiss: () -> Unit, onSave: (String,String,String,String,Str
     var notes by remember { mutableStateOf("") }
     var birthPickerOpen by remember { mutableStateOf(false) }
     val birthPickerState = rememberDatePickerState()
+    val focusManager = LocalFocusManager.current
     AlertDialog(
         shape = RoundedCornerShape(28.dp), containerColor = CardBg,
         titleContentColor = Orange, textContentColor = MainText, tonalElevation = 12.dp,
         onDismissRequest = onDismiss,
         title = { Text(tr("Dodaj swojego kota")) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.fillMaxWidth().pointerInput(Unit) { detectTapGestures { focusManager.clearFocus() } }, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(tr("Podstawowe informacje"), color = Orange, fontWeight = FontWeight.Bold)
                 OutlinedTextField(name,{name=it},label={Text(tr("Jak ma na imię? *"))},placeholder={Text(tr("Np. Miś"))},singleLine=true, modifier=Modifier.fillMaxWidth())
                 OutlinedTextField(breed,{breed=it},label={Text(tr("Rasa kota"))},placeholder={Text(tr("Np. Maine Coon lub dachowiec"))},singleLine=true, modifier=Modifier.fillMaxWidth())

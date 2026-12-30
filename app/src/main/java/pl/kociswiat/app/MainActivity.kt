@@ -692,12 +692,29 @@ fun KociSwiat(db: CatDatabase) {
     var settingsOpen by remember { mutableStateOf(false) }
     var aboutOpen by remember { mutableStateOf(false) }
     var reminderCat by remember { mutableStateOf<Cat?>(null) }
+    var editingReminder by remember { mutableStateOf<CatReminder?>(null) }
     var healthCat by remember { mutableStateOf<Cat?>(null) }
     var previewPhotoPath by remember { mutableStateOf<String?>(null) }
     var photoSourceOpen by remember { mutableStateOf(false) }
     var reminders by remember { mutableStateOf(db.reminders()) }
     var dataRevision by remember { mutableIntStateOf(0) }
     val appContext = androidx.compose.ui.platform.LocalContext.current
+    val backupExportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        if (uri != null) runCatching { db.exportBackup(uri) }
+            .onSuccess { Toast.makeText(appContext, "Kopia zapasowa została zapisana.", Toast.LENGTH_LONG).show() }
+            .onFailure { Toast.makeText(appContext, "Błąd kopii: ${it.message}", Toast.LENGTH_LONG).show() }
+    }
+    val backupImportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) runCatching {
+            db.restoreBackup(uri)
+            refresh()
+        }.onSuccess {
+            reminders = db.reminders()
+            reminders.forEach { r -> scheduleCatReminder(appContext, r.id, r.catName, r.kind, r.title, r.date, r.time, r.leadMinutes) }
+            refresh()
+            Toast.makeText(appContext, "Kopia została przywrócona.", Toast.LENGTH_LONG).show()
+        }.onFailure { Toast.makeText(appContext, "Błąd przywracania: ${it.message}", Toast.LENGTH_LONG).show() }
+    }
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -1196,7 +1213,10 @@ fun KociSwiat(db: CatDatabase) {
                                     Text(r.date + " • " + r.time, color = Orange)
                                     Text(tr("Powiadomienie: ") + tr(reminderLeadLabel(r.leadMinutes)), color = Muted, style = MaterialTheme.typography.labelSmall)
                                 }
-                                TextButton(onClick = { db.deleteReminder(r.id); reminders = db.reminders() }) { Text(tr("Usuń"), color = Orange) }
+                                Column(horizontalAlignment = Alignment.End) {
+                                    TextButton(onClick = { editingReminder = r }) { Text("Edytuj", color = Orange) }
+                                    TextButton(onClick = { cancelCatReminder(appContext, r.id); db.deleteReminder(r.id); reminders = db.reminders() }) { Text(tr("Usuń"), color = Orange) }
+                                }
                             }
                         }
                     }
@@ -1239,6 +1259,8 @@ fun KociSwiat(db: CatDatabase) {
         onFontScale = { activeFontScale = it; db.saveFontScale(it) },
         onLanguage = { activeLanguage = it; appContext.getSharedPreferences("koci_swiat_settings", Context.MODE_PRIVATE).edit().putString("app_language", it).apply() },
         onAbout = { settingsOpen = false; aboutOpen = true },
+        onBackup = { backupExportLauncher.launch("Koci-Swiat-kopia.zip") },
+        onRestore = { backupImportLauncher.launch(arrayOf("application/zip", "application/octet-stream")) },
         onDismiss = { settingsOpen = false }
     )
     if (aboutOpen) AboutDialog(onDismiss = { aboutOpen = false })
@@ -1276,6 +1298,20 @@ fun KociSwiat(db: CatDatabase) {
             // Refresh Compose state so the newly saved record and its photo appear immediately.
             refresh()
             healthCat = null
+        }
+    }
+    editingReminder?.let { reminder ->
+        val cat = cats.firstOrNull { it.id == reminder.catId }
+        if (cat != null) ReminderDialog(
+            cat = cat, initialSound = selectedReminderSound(appContext), existing = reminder,
+            onDismiss = { editingReminder = null }
+        ) { kind, title, date, time, lead, sound ->
+            appContext.getSharedPreferences("koci_swiat_settings", Context.MODE_PRIVATE).edit().putString(REMINDER_SOUND_PREF, sound).apply()
+            cancelCatReminder(appContext, reminder.id)
+            db.updateReminder(reminder.id, kind, title, date, time, lead)
+            scheduleCatReminder(appContext, reminder.id, cat.name, kind, title, date, time, lead, sound)
+            reminders = db.reminders()
+            editingReminder = null
         }
     }
     reminderCat?.let { cat ->
@@ -1360,7 +1396,8 @@ fun KociSwiat(db: CatDatabase) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SettingsDialog(theme: String, fontScale: Float, language: String, onTheme: (String) -> Unit,
-                           onFontScale: (Float) -> Unit, onLanguage: (String) -> Unit, onAbout: () -> Unit, onDismiss: () -> Unit) {
+                           onFontScale: (Float) -> Unit, onLanguage: (String) -> Unit, onAbout: () -> Unit,
+                           onBackup: () -> Unit, onRestore: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         shape = RoundedCornerShape(28.dp),
         containerColor = CardBg,
@@ -1372,6 +1409,11 @@ private fun SettingsDialog(theme: String, fontScale: Float, language: String, on
         title = { Text(tr("Ustawienia aplikacji")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Kopia zapasowa", color = Orange, fontWeight = FontWeight.Bold)
+                OutlinedButton(onClick = onBackup, modifier = Modifier.fillMaxWidth()) { Text("Zapisz kopię zapasową") }
+                OutlinedButton(onClick = onRestore, modifier = Modifier.fillMaxWidth()) { Text("Przywróć kopię zapasową") }
+                Text("Kopia obejmuje profile kotów, wpisy, przypomnienia i książeczki zdrowia.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                Divider()
                 Text(tr("Motyw"), fontWeight = FontWeight.Bold)
                 Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     listOf("Ciemny", "Jasny", "Pomarańczowy").forEach { option ->
@@ -1453,12 +1495,12 @@ private fun AboutDialog(onDismiss: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ReminderDialog(cat: Cat, initialSound: String, onDismiss: () -> Unit, onSave: (String, String, String, String, Int, String) -> Unit) {
-    var kind by remember { mutableStateOf("Szczepienie") }
-    var title by remember { mutableStateOf("") }
-    var date by remember { mutableStateOf("") }
-    var time by remember { mutableStateOf("10:00") }
-    var lead by remember { mutableStateOf(1440) }
+private fun ReminderDialog(cat: Cat, initialSound: String, existing: CatReminder? = null, onDismiss: () -> Unit, onSave: (String, String, String, String, Int, String) -> Unit) {
+    var kind by remember(existing?.id) { mutableStateOf(existing?.kind ?: "Szczepienie") }
+    var title by remember(existing?.id) { mutableStateOf(existing?.title ?: "") }
+    var date by remember(existing?.id) { mutableStateOf(existing?.date ?: "") }
+    var time by remember(existing?.id) { mutableStateOf(existing?.time ?: "10:00") }
+    var lead by remember(existing?.id) { mutableIntStateOf(existing?.leadMinutes ?: 1440) }
     var sound by remember { mutableStateOf(initialSound) }
     val context = androidx.compose.ui.platform.LocalContext.current
     var previewRingtone by remember { mutableStateOf<android.media.Ringtone?>(null) }
@@ -1475,7 +1517,7 @@ private fun ReminderDialog(cat: Cat, initialSound: String, onDismiss: () -> Unit
             previewRingtone = null
             onDismiss()
         },
-        title = { Text(tr("Nowy termin – ") + cat.name) },
+        title = { Text((if (existing == null) tr("Nowy termin – ") else "Edytuj przypomnienie – ") + cat.name) },
         text = {
             Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(tr("Rodzaj przypomnienia"), fontWeight = FontWeight.Bold)

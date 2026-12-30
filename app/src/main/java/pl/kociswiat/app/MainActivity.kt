@@ -751,7 +751,7 @@ fun KociSwiat(db: CatDatabase) {
                                     CatPhoto(
                                         cat.photoPath,
                                         Modifier.fillMaxWidth().height(250.dp)
-                                            .clip(RoundedCornerShape(16.dp))
+                                            .clip(RoundedCornerShape(24.dp))
                                     )
 
                                     Column(
@@ -893,7 +893,7 @@ fun KociSwiat(db: CatDatabase) {
                         Card(colors = CardDefaults.cardColors(containerColor = CardBg), shape = RoundedCornerShape(18.dp)) {
                             Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    CatPhoto(cat.photoPath, Modifier.size(52.dp))
+                                    CatPhoto(cat.photoPath, Modifier.size(52.dp).clip(RoundedCornerShape(18.dp)))
                                     Spacer(Modifier.width(10.dp))
                                     Text(cat.name, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                                     Button(onClick = { selected = cat; entry = true }, colors = ButtonDefaults.buttonColors(containerColor = Orange, contentColor = Color.Black)) { Text(tr("Dodaj wpis")) }
@@ -954,7 +954,7 @@ fun KociSwiat(db: CatDatabase) {
                         Card(colors = CardDefaults.cardColors(containerColor = CardBg), shape = RoundedCornerShape(18.dp)) {
                             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    CatPhoto(cat.photoPath, Modifier.size(48.dp))
+                                    CatPhoto(cat.photoPath, Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)))
                                     Spacer(Modifier.width(10.dp))
                                     Text(cat.name, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                                     Button(onClick = { healthCat = cat }, colors = ButtonDefaults.buttonColors(containerColor = Orange, contentColor = Color.Black)) { Text("Dodaj wpis") }
@@ -1468,7 +1468,7 @@ private fun AddHealthRecordDialog(cat: Cat, onDismiss: () -> Unit, onSave: (Stri
                 OutlinedButton(onClick = { photoSourceOpen = true }, modifier = Modifier.fillMaxWidth()) {
                     Text(if (photoPath.isBlank()) "Dodaj zdjęcie lub dokument" else "Zmień załączone zdjęcie")
                 }
-                if (photoPath.isNotBlank()) CatPhoto(photoPath, Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(12.dp)))
+                if (photoPath.isNotBlank()) CatPhoto(photoPath, Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(22.dp)))
             }
         },
         confirmButton = { TextButton(enabled = details.isNotBlank() && date.matches(Regex("\\d{4}-\\d{2}-\\d{2}")), onClick = { onSave(kind, date, details.trim(), photoPath) }) { Text(tr("Zapisz")) } },

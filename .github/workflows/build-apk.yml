@@ -1,4 +1,3 @@
-
 name: Build Koci-Swiat APK
 
 concurrency:
@@ -26,10 +25,6 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Download new cat app icon
-        run: |
-          mkdir -p app/src/main/res/drawable-nodpi
-          curl -fL "https://cdn1.suno.ai/image_01a2c30f-3011-7693-b2e2-f891b09a0589.png" -o app/src/main/res/drawable-nodpi/ic_launcher_image.png
       - name: Download breed photos with license credits
         run: python3 scripts/download_breed_photos.py
       - name: Build APK

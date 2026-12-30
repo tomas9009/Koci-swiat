@@ -44,6 +44,8 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.MonitorWeight
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.runtime.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -1195,12 +1197,36 @@ private fun BreedPhotoPlaceholder(modifier: Modifier) {
 
 @Composable
 private fun CatPhoto(path: String, modifier: Modifier = Modifier) {
-    if (path.isNotBlank()) {
-        AndroidView(modifier = modifier, factory = { context ->
-            ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
-        }, update = { view ->
-            try { view.setImageURI(Uri.parse(path)) } catch (_: Exception) { view.setImageDrawable(null) }
-        })
+    val context = androidx.compose.ui.platform.LocalContext.current
+    if (path.isBlank()) {
+        Box(modifier.background(Color(0xFF49301B), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
+            Text("🐈", style = MaterialTheme.typography.displaySmall)
+        }
+        return
+    }
+
+    // Decode thumbnails off the UI thread and downsample them to avoid loading full camera images in the list.
+    val bitmap by produceState<androidx.compose.ui.graphics.ImageBitmap?>(initialValue = null, path) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                val uri = Uri.parse(path)
+                val resolver = context.contentResolver
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+                if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@runCatching null
+                var sample = 1
+                while (bounds.outWidth / sample > 512 || bounds.outHeight / sample > 512) sample *= 2
+                val options = BitmapFactory.Options().apply {
+                    inSampleSize = sample
+                    inPreferredConfig = android.graphics.Bitmap.Config.RGB_565
+                }
+                resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options)?.asImageBitmap() }
+            }.getOrNull()
+        }
+    }
+    if (bitmap != null) {
+        Image(bitmap = bitmap!!, contentDescription = "Zdjęcie kota", modifier = modifier,
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop)
     } else {
         Box(modifier.background(Color(0xFF49301B), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
             Text("🐈", style = MaterialTheme.typography.displaySmall)

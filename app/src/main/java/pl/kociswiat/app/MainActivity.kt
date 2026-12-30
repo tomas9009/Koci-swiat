@@ -23,6 +23,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
@@ -57,6 +58,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.window.Dialog
 
 private var activeTheme by mutableStateOf("Ciemny")
 private var activeLanguage by mutableStateOf("pl")
@@ -481,6 +483,7 @@ fun KociSwiat(db: CatDatabase) {
     var aboutOpen by remember { mutableStateOf(false) }
     var reminderCat by remember { mutableStateOf<Cat?>(null) }
     var healthCat by remember { mutableStateOf<Cat?>(null) }
+    var previewPhotoPath by remember { mutableStateOf<String?>(null) }
     var reminders by remember { mutableStateOf(db.reminders()) }
     val appContext = androidx.compose.ui.platform.LocalContext.current
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
@@ -862,7 +865,12 @@ fun KociSwiat(db: CatDatabase) {
                                         Text(record.kind, color = Orange, fontWeight = FontWeight.Bold)
                                         Text(record.date, color = Muted, style = MaterialTheme.typography.labelSmall)
                                         Text(record.details, color = MainText)
-                                        if (record.photoPath.isNotBlank()) CatPhoto(record.photoPath, Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(10.dp)))
+                                        if (record.photoPath.isNotBlank()) {
+                                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                                CatPhoto(record.photoPath, Modifier.size(width = 116.dp, height = 116.dp).clip(RoundedCornerShape(10.dp)).clickable { previewPhotoPath = record.photoPath })
+                                                OutlinedButton(onClick = { previewPhotoPath = record.photoPath }) { Text("Powiększ zdjęcie") }
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -951,6 +959,26 @@ fun KociSwiat(db: CatDatabase) {
         onDismiss = { settingsOpen = false }
     )
     if (aboutOpen) AboutDialog(onDismiss = { aboutOpen = false })
+    previewPhotoPath?.let { path ->
+        Dialog(onDismissRequest = { previewPhotoPath = null }) {
+            Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = CardBg)) {
+                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Podgląd zdjęcia", color = Orange, fontWeight = FontWeight.Bold)
+                    AndroidView(
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 260.dp, max = 620.dp),
+                        factory = { context -> ImageView(context).apply { scaleType = ImageView.ScaleType.FIT_CENTER } },
+                        update = { view ->
+                            try { view.setImageURI(Uri.parse(path)) } catch (_: Exception) { view.setImageDrawable(null) }
+                        }
+                    )
+                    TextButton(onClick = { previewPhotoPath = null }, modifier = Modifier.align(Alignment.End)) {
+                        Text(tr("Zamknij"), color = Orange)
+                    }
+                }
+            }
+        }
+    }
     healthCat?.let { cat ->
         AddHealthRecordDialog(cat = cat, onDismiss = { healthCat = null }) { kind, date, details, photo ->
             if (photo.isNotBlank()) runCatching { db.keepPhotoPermission(Uri.parse(photo)) }

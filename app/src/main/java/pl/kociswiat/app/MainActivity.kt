@@ -940,7 +940,7 @@ fun KociSwiat(db: CatDatabase) {
             reminderCat = null
         }
     }
-    if (add) AddCatDialog({ add = false }) { n,b,d,note -> db.addCat(n,b,d,note); refresh(); add = false }
+    if (add) AddCatDialog({ add = false }) { n,b,d,note,gender -> db.addCat(n,b,d,note,gender); refresh(); add = false }
     if (entry && selected != null) EntryDialog({ entry = false }) { kind,value ->
         selected?.let { db.addEntry(it.id,kind,value) }; refresh(); entry = false
     }
@@ -1242,9 +1242,10 @@ private fun InfoCard(title: String, body: String) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AddCatDialog(onDismiss: () -> Unit, onSave: (String,String,String,String) -> Unit) {
+fun AddCatDialog(onDismiss: () -> Unit, onSave: (String,String,String,String,String) -> Unit) {
     var name by remember { mutableStateOf("") }
     var breed by remember { mutableStateOf("") }
+    var gender by remember { mutableStateOf("Kocur") }
     var birth by remember { mutableStateOf("") }
     var notes by remember { mutableStateOf("") }
     var birthPickerOpen by remember { mutableStateOf(false) }
@@ -1259,6 +1260,20 @@ fun AddCatDialog(onDismiss: () -> Unit, onSave: (String,String,String,String) ->
                 Text(tr("Podstawowe informacje"), color = Orange, fontWeight = FontWeight.Bold)
                 OutlinedTextField(name,{name=it},label={Text(tr("Jak ma na imię? *"))},placeholder={Text(tr("Np. Miś"))},singleLine=true, modifier=Modifier.fillMaxWidth())
                 OutlinedTextField(breed,{breed=it},label={Text(tr("Rasa kota"))},placeholder={Text(tr("Np. Maine Coon lub dachowiec"))},singleLine=true, modifier=Modifier.fillMaxWidth())
+                Text(tr("Płeć"), color = Orange, fontWeight = FontWeight.Bold)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    listOf("Kocur" to "♂", "Kotka" to "♀").forEach { (option, symbol) ->
+                        val selected = gender == option
+                        val tint = if (option == "Kocur") Color(0xFF42A5F5) else Color(0xFFE879B9)
+                        Card(onClick = { gender = option }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = if (selected) tint.copy(alpha = 0.18f) else CardBg), border = androidx.compose.foundation.BorderStroke(if (selected) 2.dp else 1.dp, if (selected) tint else Muted.copy(alpha = 0.35f))) {
+                            Row(Modifier.fillMaxWidth().padding(vertical = 13.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                                Text(symbol, color = tint, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+                                Spacer(Modifier.width(7.dp))
+                                Text(tr(option), color = MainText, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                    }
+                }
                 OutlinedTextField(
                     birth, onValueChange = {}, readOnly = true,
                     label = { Text(tr("Data urodzenia")) }, placeholder = { Text(tr("Wybierz datę z kalendarza")) },
@@ -1271,7 +1286,7 @@ fun AddCatDialog(onDismiss: () -> Unit, onSave: (String,String,String,String) ->
                     minLines=3, modifier=Modifier.fillMaxWidth())
             }
         },
-        confirmButton = { TextButton(enabled=name.isNotBlank(),onClick={onSave(name.trim(),breed,birth,notes)}) { Text(tr("Zapisz")) } },
+        confirmButton = { TextButton(enabled=name.isNotBlank(),onClick={onSave(name.trim(),breed,birth,notes,gender)}) { Text(tr("Zapisz")) } },
         dismissButton = { TextButton(onClick=onDismiss) { Text(tr("Anuluj")) } }
     )
     if (birthPickerOpen) {

@@ -127,6 +127,76 @@ private fun playCatSavedSound() {
     }.start()
 }
 
+private class ZoomablePhotoView(context: Context) : ImageView(context) {
+    private val photoMatrix = Matrix()
+    private var currentScale = 1f
+    private var lastX = 0f
+    private var lastY = 0f
+    private val scaleDetector = android.view.ScaleGestureDetector(context,
+        object : android.view.ScaleGestureDetector.SimpleOnScaleGestureListener() {
+            override fun onScale(detector: android.view.ScaleGestureDetector): Boolean {
+                val next = (currentScale * detector.scaleFactor).coerceIn(1f, 5f)
+                val factor = next / currentScale
+                photoMatrix.postScale(factor, factor, detector.focusX, detector.focusY)
+                currentScale = next
+                imageMatrix = photoMatrix
+                return true
+            }
+        })
+
+    init {
+        scaleType = ScaleType.MATRIX
+        isClickable = true
+    }
+
+    override fun setImageURI(uri: Uri?) {
+        super.setImageURI(uri)
+        post { resetPhotoMatrix() }
+    }
+
+    private fun resetPhotoMatrix() {
+        val image = drawable ?: return
+        if (width <= 0 || height <= 0 || image.intrinsicWidth <= 0 || image.intrinsicHeight <= 0) return
+        val fit = minOf(width.toFloat() / image.intrinsicWidth, height.toFloat() / image.intrinsicHeight)
+        val dx = (width - image.intrinsicWidth * fit) / 2f
+        val dy = (height - image.intrinsicHeight * fit) / 2f
+        photoMatrix.setScale(fit, fit)
+        photoMatrix.postTranslate(dx, dy)
+        currentScale = 1f
+        imageMatrix = photoMatrix
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        resetPhotoMatrix()
+    }
+
+    override fun onTouchEvent(event: android.view.MotionEvent): Boolean {
+        scaleDetector.onTouchEvent(event)
+        when (event.actionMasked) {
+            android.view.MotionEvent.ACTION_DOWN -> {
+                lastX = event.x
+                lastY = event.y
+            }
+            android.view.MotionEvent.ACTION_MOVE -> {
+                if (!scaleDetector.isInProgress && currentScale > 1f) {
+                    photoMatrix.postTranslate(event.x - lastX, event.y - lastY)
+                    imageMatrix = photoMatrix
+                }
+                lastX = event.x
+                lastY = event.y
+            }
+            android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> performClick()
+        }
+        return true
+    }
+
+    override fun performClick(): Boolean {
+        super.performClick()
+        return true
+    }
+}
+
 private fun createCameraPhotoUri(context: Context): Uri {
     val directory = File(context.cacheDir, "camera_photos").apply { mkdirs() }
     val photo = File(directory, "cat_${System.currentTimeMillis()}.jpg")
@@ -1147,13 +1217,20 @@ fun KociSwiat(db: CatDatabase) {
                 colors = CardDefaults.cardColors(containerColor = CardBg)) {
                 Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Podgląd zdjęcia", color = Orange, fontWeight = FontWeight.Bold)
-                    AndroidView(
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 260.dp, max = 620.dp),
-                        factory = { context -> ImageView(context).apply { scaleType = ImageView.ScaleType.FIT_CENTER } },
-                        update = { view ->
-                            try { view.setImageURI(Uri.parse(path)) } catch (_: Exception) { view.setImageDrawable(null) }
-                        }
-                    )
+                    ZoomablePhotoView(context = appContext).also { view ->
+                        view.contentDescription = "Powiększane zdjęcie"
+                        view.layoutParams = android.view.ViewGroup.LayoutParams(
+                            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                            (appContext.resources.displayMetrics.heightPixels * 0.62f).toInt()
+                        )
+                        try { view.setImageURI(Uri.parse(path)) } catch (_: Exception) { view.setImageDrawable(null) }
+                    }.let { zoomView ->
+                        AndroidView(
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 260.dp, max = 620.dp),
+                            factory = { zoomView },
+                            update = { }
+                        )
+                    }
                     TextButton(onClick = { previewPhotoPath = null }, modifier = Modifier.align(Alignment.End)) {
                         Text(tr("Zamknij"), color = Orange)
                     }

@@ -598,6 +598,7 @@ fun KociSwiat(db: CatDatabase) {
     var previewPhotoPath by remember { mutableStateOf<String?>(null) }
     var photoSourceOpen by remember { mutableStateOf(false) }
     var reminders by remember { mutableStateOf(db.reminders()) }
+    var dataRevision by remember { mutableIntStateOf(0) }
     val appContext = androidx.compose.ui.platform.LocalContext.current
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -627,6 +628,8 @@ fun KociSwiat(db: CatDatabase) {
     fun refresh() {
         cats = db.cats()
         selected = selected?.let { old -> cats.firstOrNull { it.id == old.id } }
+        reminders = db.reminders()
+        dataRevision++
     }
 
     val anyDialogOpen = add || entry || settingsOpen || aboutOpen ||
@@ -967,7 +970,7 @@ fun KociSwiat(db: CatDatabase) {
                 }
                 "Karmienie" -> {
                     if (cats.isEmpty()) item { InfoCard(tr("Dodaj kota"), tr("Utwórz profil kota, aby zapisywać karmienie.")) }
-                    items(cats, key = { "feeding-${it.id}" }) { cat ->
+                    items(cats, key = { "feeding-${it.id}-$dataRevision" }) { cat ->
                         val feed = db.history(cat.id).filter { it.startsWith("Karmienie:") }
                         Card(colors = CardDefaults.cardColors(containerColor = CardBg), shape = RoundedCornerShape(18.dp)) {
                             Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -985,7 +988,7 @@ fun KociSwiat(db: CatDatabase) {
                 }
                 "Waga" -> {
                     if (cats.isEmpty()) item { InfoCard(tr("Dodaj kota"), tr("Utwórz profil, aby zapisywać pomiary wagi.")) }
-                    items(cats, key = { "weight-${it.id}" }) { cat ->
+                    items(cats, key = { "weight-${it.id}-$dataRevision" }) { cat ->
                         val weights = db.weightMeasurements(cat.id)
                         Card(colors = CardDefaults.cardColors(containerColor = CardBg), shape = RoundedCornerShape(18.dp)) {
                             Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

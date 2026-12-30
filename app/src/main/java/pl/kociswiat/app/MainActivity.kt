@@ -662,6 +662,7 @@ fun KociSwiat(db: CatDatabase) {
     var editingCat by remember { mutableStateOf<Cat?>(null) }
     var deletingCat by remember { mutableStateOf<Cat?>(null) }
     var photoToRemoveRecord by remember { mutableStateOf<HealthRecord?>(null) }
+    var healthRecordToDelete by remember { mutableStateOf<HealthRecord?>(null) }
     var entry by remember { mutableStateOf(false) }
     var tab by remember { mutableStateOf("Start") }
     var lastBackPressedAt by remember { mutableStateOf(0L) }
@@ -1018,6 +1019,11 @@ fun KociSwiat(db: CatDatabase) {
                                                 Text(record.date, color = Muted,
                                                     style = MaterialTheme.typography.labelSmall)
                                                 Text(record.details, color = MainText)
+                                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                                                    TextButton(onClick = { healthRecordToDelete = record }) {
+                                                        Text("Usuń cały wpis", color = Color(0xFFE57373))
+                                                    }
+                                                }
                                                 if (record.photoPath.isNotBlank()) {
                                                     CatPhoto(
                                                         record.photoPath,
@@ -1271,6 +1277,20 @@ fun KociSwiat(db: CatDatabase) {
         },
         onDismiss = { photoSourceOpen = false }
     )
+    healthRecordToDelete?.let { record ->
+        AlertDialog(
+            onDismissRequest = { healthRecordToDelete = null },
+            shape = RoundedCornerShape(24.dp), containerColor = CardBg,
+            title = { Text("Usunąć cały wpis?", color = Orange, fontWeight = FontWeight.Bold) },
+            text = { Text("Czy na pewno chcesz usunąć wpis: " + record.kind + " z dnia " + record.date + "? Zostaną usunięte jego dane, opis i załączone zdjęcie. Tej operacji nie można cofnąć.", color = MainText) },
+            confirmButton = { TextButton(onClick = {
+                db.deleteHealthRecord(record.id)
+                refresh()
+                healthRecordToDelete = null
+            }) { Text("Usuń wpis", color = Color(0xFFE57373)) } },
+            dismissButton = { TextButton(onClick = { healthRecordToDelete = null }) { Text("Anuluj", color = Orange) } }
+        )
+    }
     photoToRemoveRecord?.let { record ->
         AlertDialog(
             onDismissRequest = { photoToRemoveRecord = null },

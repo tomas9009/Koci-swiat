@@ -500,7 +500,15 @@ class MainActivity : ComponentActivity() {
         val db = CatDatabase(this)
         activeTheme = db.loadTheme()
         activeFontScale = db.loadFontScale()
-        activeLanguage = getSharedPreferences("koci_swiat_settings", Context.MODE_PRIVATE).getString("app_language", "pl") ?: "pl"
+        val languagePreferences = getSharedPreferences("koci_swiat_settings", Context.MODE_PRIVATE)
+        val savedLanguage = languagePreferences.getString("app_language", null)
+        activeLanguage = savedLanguage?.takeIf { it in appLanguages.map { language -> language.first } }
+            ?: when (Locale.getDefault().language.lowercase(Locale.ROOT)) {
+                "pl" -> "pl"
+                "de" -> "de"
+                "cs" -> "cs"
+                else -> "en"
+            }
         setContent {
             CompositionLocalProvider(LocalDensity provides Density(density = LocalDensity.current.density, fontScale = activeFontScale)) {
                 val scheme = if (activeTheme == "Jasny") lightColorScheme(primary = Orange, secondary = Orange,

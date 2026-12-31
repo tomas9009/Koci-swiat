@@ -716,6 +716,19 @@ fun KociSwiat(db: CatDatabase) {
             Toast.makeText(appContext, "Kopia została przywrócona.", Toast.LENGTH_LONG).show()
         }.onFailure { Toast.makeText(appContext, "Błąd przywracania: ${it.message}", Toast.LENGTH_LONG).show() }
     }
+    val catProfileImportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) runCatching {
+            db.importCatProfile(uri)
+        }.onSuccess { importedCatId ->
+            refresh()
+            db.reminders().filter { it.catId == importedCatId }.forEach { reminder ->
+                scheduleCatReminder(appContext, reminder.id, reminder.catName, reminder.kind, reminder.title, reminder.date, reminder.time, reminder.leadMinutes)
+            }
+            selected = cats.firstOrNull { it.id == importedCatId }
+            tab = "Koty"
+            Toast.makeText(appContext, "Profil kota został zaimportowany.", Toast.LENGTH_LONG).show()
+        }.onFailure { Toast.makeText(appContext, "Nie udało się zaimportować profilu: ${it.message}", Toast.LENGTH_LONG).show() }
+    }
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -920,7 +933,16 @@ fun KociSwiat(db: CatDatabase) {
                 "Start" -> { }
                 "Ciąża" -> { item { PregnancyCalculator(cats) } }
                 "Koty" -> {
-                    if (cats.isEmpty()) item { InfoCard(tr("Nie masz jeszcze kotów"), tr("Naciśnij +, aby dodać pierwszego mruczka.")) }
+                    item {
+                        OutlinedButton(
+                            onClick = { catProfileImportLauncher.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Text("📥  Importuj profil kota z pliku", color = Orange, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                    if (cats.isEmpty()) item { InfoCard(tr("Nie masz jeszcze kotów"), tr("Naciśnij +, aby dodać pierwszego mruczka lub zaimportuj profil z pliku.")) }
                     items(cats, key = { it.id }) { cat ->
                         Card(onClick = { selected = if (selected?.id == cat.id) null else cat },
                             colors = CardDefaults.cardColors(containerColor = CardBg), shape = RoundedCornerShape(18.dp)) {

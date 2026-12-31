@@ -12,14 +12,14 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
-data class Cat(val id: Long, val name: String, val breed: String, val birth: String, val notes: String, val weight: String, val photoPath: String = "", val gender: String = "")
+data class Cat(val id: Long, val name: String, val breed: String, val birth: String, val notes: String, val weight: String, val photoPath: String = "", val gender: String = "", val litterDate: String = "", val litterCount: Int = 0, val litterNotes: String = "")
 
 data class WeightMeasurement(val date: String, val value: Float)
 
 data class CatReminder(val id: Long, val catId: Long, val catName: String, val kind: String, val title: String, val date: String, val time: String, val leadMinutes: Int)
 data class HealthRecord(val id: Long, val catId: Long, val kind: String, val date: String, val details: String, val photoPath: String)
 
-class CatDatabase(private val appContext: Context) : SQLiteOpenHelper(appContext, "koci_swiat.db", null, 5) {
+class CatDatabase(private val appContext: Context) : SQLiteOpenHelper(appContext, "koci_swiat.db", null, 6) {
     fun loadTheme(): String = appContext.getSharedPreferences("koci_swiat_settings", Context.MODE_PRIVATE)
         .getString("theme", "Ciemny") ?: "Ciemny"
 
@@ -40,7 +40,7 @@ class CatDatabase(private val appContext: Context) : SQLiteOpenHelper(appContext
     }
 
     override fun onCreate(db: SQLiteDatabase) {
-        db.execSQL("CREATE TABLE cats(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, breed TEXT, birth TEXT, notes TEXT, weight TEXT, photo_path TEXT NOT NULL DEFAULT '', gender TEXT NOT NULL DEFAULT 'niepodano')")
+        db.execSQL("CREATE TABLE cats(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, breed TEXT, birth TEXT, notes TEXT, weight TEXT, photo_path TEXT NOT NULL DEFAULT '', gender TEXT NOT NULL DEFAULT 'niepodano', litter_date TEXT NOT NULL DEFAULT '', litter_count INTEGER NOT NULL DEFAULT 0, litter_notes TEXT NOT NULL DEFAULT '')")
         db.execSQL("CREATE TABLE entries(id INTEGER PRIMARY KEY AUTOINCREMENT, cat_id INTEGER NOT NULL, kind TEXT NOT NULL, value TEXT NOT NULL, created_at TEXT NOT NULL)")
         db.execSQL("CREATE INDEX entries_cat_id_idx ON entries(cat_id)")
         db.execSQL("CREATE TABLE reminders(id INTEGER PRIMARY KEY AUTOINCREMENT, cat_id INTEGER NOT NULL, kind TEXT NOT NULL, title TEXT NOT NULL, date TEXT NOT NULL, time TEXT NOT NULL, lead_minutes INTEGER NOT NULL DEFAULT 1440, notified INTEGER NOT NULL DEFAULT 0)")
@@ -57,6 +57,11 @@ class CatDatabase(private val appContext: Context) : SQLiteOpenHelper(appContext
         }
         if (oldVersion < 4) db.execSQL("ALTER TABLE cats ADD COLUMN gender TEXT NOT NULL DEFAULT 'niepodano'")
         if (oldVersion < 5) db.execSQL("CREATE TABLE health_records(id INTEGER PRIMARY KEY AUTOINCREMENT, cat_id INTEGER NOT NULL, kind TEXT NOT NULL, date TEXT NOT NULL, details TEXT NOT NULL, photo_path TEXT NOT NULL DEFAULT '')")
+        if (oldVersion < 6) {
+            db.execSQL("ALTER TABLE cats ADD COLUMN litter_date TEXT NOT NULL DEFAULT ''")
+            db.execSQL("ALTER TABLE cats ADD COLUMN litter_count INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE cats ADD COLUMN litter_notes TEXT NOT NULL DEFAULT ''")
+        }
     }
 
     fun addReminder(catId: Long, kind: String, title: String, date: String, time: String, leadMinutes: Int): Long {
@@ -137,19 +142,19 @@ class CatDatabase(private val appContext: Context) : SQLiteOpenHelper(appContext
 
     fun cats(): List<Cat> {
         val result = mutableListOf<Cat>()
-        readableDatabase.rawQuery("SELECT id,name,breed,birth,notes,weight,photo_path,gender FROM cats ORDER BY name", null).use { c ->
-            while (c.moveToNext()) result += Cat(c.getLong(0), c.getString(1), c.getString(2) ?: "", c.getString(3) ?: "", c.getString(4) ?: "", c.getString(5) ?: "", c.getString(6) ?: "", c.getString(7) ?: "")
+        readableDatabase.rawQuery("SELECT id,name,breed,birth,notes,weight,photo_path,gender,litter_date,litter_count,litter_notes FROM cats ORDER BY name", null).use { c ->
+            while (c.moveToNext()) result += Cat(c.getLong(0), c.getString(1), c.getString(2) ?: "", c.getString(3) ?: "", c.getString(4) ?: "", c.getString(5) ?: "", c.getString(6) ?: "", c.getString(7) ?: "", c.getString(8) ?: "", c.getInt(9), c.getString(10) ?: "")
         }
         return result
     }
 
-    fun addCat(name: String, breed: String, birth: String, notes: String, gender: String = "") {
-        val v = ContentValues().apply { put("name", name); put("breed", breed); put("birth", birth); put("notes", notes); put("weight", ""); put("photo_path", ""); put("gender", gender) }
+    fun addCat(name: String, breed: String, birth: String, notes: String, gender: String = "", litterDate: String = "", litterCount: Int = 0, litterNotes: String = "") {
+        val v = ContentValues().apply { put("name", name); put("breed", breed); put("birth", birth); put("notes", notes); put("weight", ""); put("photo_path", ""); put("gender", gender); put("litter_date", if (gender == "Kotka") litterDate else ""); put("litter_count", if (gender == "Kotka") litterCount else 0); put("litter_notes", if (gender == "Kotka") litterNotes else "") }
         writableDatabase.insert("cats", null, v)
     }
 
-    fun updateCat(catId: Long, name: String, breed: String, birth: String, notes: String, gender: String) {
-        val values = ContentValues().apply { put("name", name); put("breed", breed); put("birth", birth); put("notes", notes); put("gender", gender) }
+    fun updateCat(catId: Long, name: String, breed: String, birth: String, notes: String, gender: String, litterDate: String = "", litterCount: Int = 0, litterNotes: String = "") {
+        val values = ContentValues().apply { put("name", name); put("breed", breed); put("birth", birth); put("notes", notes); put("gender", gender); put("litter_date", if (gender == "Kotka") litterDate else ""); put("litter_count", if (gender == "Kotka") litterCount else 0); put("litter_notes", if (gender == "Kotka") litterNotes else "") }
         writableDatabase.update("cats", values, "id=?", arrayOf(catId.toString()))
     }
 

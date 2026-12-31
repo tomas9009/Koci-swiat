@@ -748,6 +748,23 @@ fun KociSwiat(db: CatDatabase) {
         dataRevision++
     }
 
+    fun shareCatProfile(cat: Cat) {
+        runCatching {
+            val file = db.exportCatProfile(cat.id)
+            val uri = FileProvider.getUriForFile(appContext, appContext.packageName + ".fileprovider", file)
+            val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "application/zip"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                putExtra(Intent.EXTRA_SUBJECT, "Profil kota: ${cat.name}")
+                putExtra(Intent.EXTRA_TEXT, "Przesyłam profil kota ${cat.name} z aplikacji Koci Świat.")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            appContext.startActivity(Intent.createChooser(sendIntent, "Udostępnij profil kota"))
+        }.onFailure {
+            Toast.makeText(appContext, "Nie udało się przygotować profilu: ${it.message}", Toast.LENGTH_LONG).show()
+        }
+    }
+
     val anyDialogOpen = add || editingCat != null || deletingCat != null || entry || settingsOpen || aboutOpen ||
         reminderCat != null || healthCat != null || previewPhotoPath != null || photoSourceOpen
 
@@ -946,6 +963,13 @@ fun KociSwiat(db: CatDatabase) {
                                                 style = MaterialTheme.typography.bodySmall)
                                         }
                                         Icon(Icons.Filled.Pets, contentDescription = null, tint = Orange)
+                                    }
+                                    OutlinedButton(
+                                        onClick = { shareCatProfile(cat) },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        shape = RoundedCornerShape(14.dp)
+                                    ) {
+                                        Text("↗  Udostępnij profil kota", color = Orange, fontWeight = FontWeight.SemiBold)
                                     }
 
                                     // Zdjęcie ma własny, stały obszar. Żadne opisy nie są na nim nakładane.

@@ -875,7 +875,7 @@ fun KociSwiat(db: CatDatabase) {
                             }
                             HomeTile("Książeczka zdrowia", "📖", Modifier.fillMaxWidth()) { tab = "Zdrowie" }
                             Spacer(Modifier.height(2.dp))
-                            HomeTile(tr("Kalkulator ciąży kotki"), "🐾", Modifier.fillMaxWidth()) { tab = "Ciąża" }
+                            HomeTile(tr("Kalkulator ciąży kotki"), "🤰", Modifier.fillMaxWidth()) { tab = "Ciąża" }
 
                         }
                     }

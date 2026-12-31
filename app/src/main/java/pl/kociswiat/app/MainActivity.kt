@@ -1038,6 +1038,33 @@ fun KociSwiat(db: CatDatabase) {
                                         )
                                     }
 
+                                    if (cat.gender == "Kotka" &&
+                                        (cat.litterCount > 0 || cat.litterDate.isNotBlank() || cat.litterNotes.isNotBlank())
+                                    ) {
+                                        Card(
+                                            colors = CardDefaults.cardColors(containerColor = Color(0xFFE879B9).copy(alpha = 0.10f)),
+                                            shape = RoundedCornerShape(16.dp),
+                                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE879B9).copy(alpha = 0.35f))
+                                        ) {
+                                            Column(
+                                                Modifier.fillMaxWidth().padding(16.dp),
+                                                verticalArrangement = Arrangement.spacedBy(9.dp)
+                                            ) {
+                                                Text("🐾  MIOT KOTKI", color = Color(0xFFE879B9),
+                                                    fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                                                if (cat.litterDate.isNotBlank()) {
+                                                    ProfileInfoRow("Data porodu / miotu", cat.litterDate)
+                                                }
+                                                if (cat.litterCount > 0) {
+                                                    ProfileInfoRow("Liczba kociąt", cat.litterCount.toString())
+                                                }
+                                                if (cat.litterNotes.isNotBlank()) {
+                                                    ProfileInfoRow("Informacje o miocie", cat.litterNotes)
+                                                }
+                                            }
+                                        }
+                                    }
+
                                     if (cat.notes.isNotBlank()) {
                                         Column(
                                             Modifier.fillMaxWidth()

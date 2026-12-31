@@ -39,6 +39,37 @@ class CatDatabase(private val appContext: Context) : SQLiteOpenHelper(appContext
         appContext.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
 
+    /** Copies selected and camera-created images into app-private storage. */
+    fun copyPhotoToPrivateStorage(uri: Uri): String {
+        val directory = File(appContext.filesDir, "cat_photos").apply { mkdirs() }
+        val mime = appContext.contentResolver.getType(uri).orEmpty().lowercase()
+        val extension = when {
+            mime.contains("png") -> "png"
+            mime.contains("webp") -> "webp"
+            mime.contains("gif") -> "gif"
+            else -> "jpg"
+        }
+        val target = File(directory, "photo_${System.currentTimeMillis()}_${java.util.UUID.randomUUID().toString().take(8)}.$extension")
+        appContext.contentResolver.openInputStream(uri)?.use { input ->
+            FileOutputStream(target).use { output -> input.copyTo(output) }
+        } ?: throw IllegalStateException("Nie można odczytać wybranego zdjęcia.")
+        return Uri.fromFile(target).toString()
+    }
+
+    /** Migrates gallery references saved by older versions into private storage. */
+    fun migrateLegacyPhotosToPrivateStorage() {
+        readableDatabase.rawQuery("SELECT id,photo_path FROM cats WHERE photo_path LIKE 'content:%'", null).use { cursor ->
+            val rows = mutableListOf<Pair<Long, String>>()
+            while (cursor.moveToNext()) rows += cursor.getLong(0) to cursor.getString(1)
+            rows.forEach { (id, path) -> runCatching { updateCatPhoto(id, copyPhotoToPrivateStorage(Uri.parse(path))) } }
+        }
+        readableDatabase.rawQuery("SELECT id,photo_path FROM health_records WHERE photo_path LIKE 'content:%'", null).use { cursor ->
+            val rows = mutableListOf<Pair<Long, String>>()
+            while (cursor.moveToNext()) rows += cursor.getLong(0) to cursor.getString(1)
+            rows.forEach { (id, path) -> runCatching { updateHealthRecordPhoto(id, copyPhotoToPrivateStorage(Uri.parse(path))) } }
+        }
+    }
+
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE cats(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, breed TEXT, birth TEXT, notes TEXT, weight TEXT, photo_path TEXT NOT NULL DEFAULT '', gender TEXT NOT NULL DEFAULT 'niepodano', litter_date TEXT NOT NULL DEFAULT '', litter_count INTEGER NOT NULL DEFAULT 0, litter_notes TEXT NOT NULL DEFAULT '')")
         db.execSQL("CREATE TABLE entries(id INTEGER PRIMARY KEY AUTOINCREMENT, cat_id INTEGER NOT NULL, kind TEXT NOT NULL, value TEXT NOT NULL, created_at TEXT NOT NULL)")
@@ -98,6 +129,14 @@ class CatDatabase(private val appContext: Context) : SQLiteOpenHelper(appContext
                 zip.putNextEntry(ZipEntry("koci_swiat.db"))
                 FileInputStream(databaseFile).use { it.copyTo(zip) }
                 zip.closeEntry()
+                listOf("cat_photos", "imported_cat_photos").forEach { folderName ->
+                    val folder = File(appContext.filesDir, folderName)
+                    folder.listFiles()?.filter { it.isFile }?.forEach { photo ->
+                        zip.putNextEntry(ZipEntry("photos/$folderName/${photo.name}"))
+                        FileInputStream(photo).use { it.copyTo(zip) }
+                        zip.closeEntry()
+                    }
+                }
             }
         } ?: throw IllegalStateException("Nie można zapisać kopii.")
     }
@@ -111,9 +150,20 @@ class CatDatabase(private val appContext: Context) : SQLiteOpenHelper(appContext
             ZipInputStream(input).use { zip ->
                 var entry = zip.nextEntry
                 while (entry != null) {
-                    if (entry.name == "koci_swiat.db") {
-                        FileOutputStream(temporaryFile).use { zip.copyTo(it) }
-                        found = true
+                    when {
+                        entry.name == "koci_swiat.db" -> {
+                            FileOutputStream(temporaryFile).use { zip.copyTo(it) }
+                            found = true
+                        }
+                        entry.name.startsWith("photos/") && !entry.isDirectory -> {
+                            val parts = entry.name.split("/")
+                            if (parts.size == 3 && parts[1] in listOf("cat_photos", "imported_cat_photos") &&
+                                parts[2].matches(Regex("[A-Za-z0-9_.-]+"))) {
+                                val folder = File(appContext.filesDir, parts[1]).apply { mkdirs() }
+                                val target = File(folder, parts[2])
+                                FileOutputStream(target).use { zip.copyTo(it) }
+                            }
+                        }
                     }
                     zip.closeEntry()
                     entry = zip.nextEntry
@@ -134,6 +184,29 @@ class CatDatabase(private val appContext: Context) : SQLiteOpenHelper(appContext
             temporaryFile.copyTo(databaseFile, overwrite = true)
             temporaryFile.delete()
         }
+        // Repoint photo URIs to this installation's private files after restoring on another device.
+        val restoredDb = SQLiteDatabase.openDatabase(databaseFile.absolutePath, null, SQLiteDatabase.OPEN_READWRITE)
+        try {
+            fun repoint(table: String, idColumn: String) {
+                restoredDb.rawQuery("SELECT $idColumn,photo_path FROM $table", null).use { cursor ->
+                    val updates = mutableListOf<Pair<Long, String>>()
+                    while (cursor.moveToNext()) {
+                        val oldPath = cursor.getString(1).orEmpty()
+                        val fileName = Uri.parse(oldPath).lastPathSegment ?: File(oldPath).name
+                        if (fileName.isNotBlank()) {
+                            val candidate = listOf("cat_photos", "imported_cat_photos")
+                                .map { File(File(appContext.filesDir, it), fileName) }.firstOrNull { it.isFile }
+                            if (candidate != null) updates += cursor.getLong(0) to Uri.fromFile(candidate).toString()
+                        }
+                    }
+                    updates.forEach { (id, newPath) ->
+                        restoredDb.execSQL("UPDATE $table SET photo_path=? WHERE $idColumn=?", arrayOf(newPath, id))
+                    }
+                }
+            }
+            repoint("cats", "id")
+            repoint("health_records", "id")
+        } finally { restoredDb.close() }
     }
 
     fun deleteReminder(id: Long) {
@@ -316,7 +389,7 @@ class CatDatabase(private val appContext: Context) : SQLiteOpenHelper(appContext
                             if (bytes.size > 12_000_000) throw IllegalArgumentException("Załącznik zdjęciowy jest zbyt duży.")
                             val target = File(photoDir, "import_${System.currentTimeMillis()}_${File(entry.name).name}")
                             target.writeBytes(bytes)
-                            importedPhotos[entry.name] = target.absolutePath
+                            importedPhotos[entry.name] = Uri.fromFile(target).toString()
                         }
                     }
                     zip.closeEntry()

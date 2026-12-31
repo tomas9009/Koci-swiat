@@ -235,4 +235,63 @@ class CatDatabase(private val appContext: Context) : SQLiteOpenHelper(appContext
         }
         return rows
     }
+
+    fun exportCatProfile(catId: Long): File {
+        val cat = cats().firstOrNull { it.id == catId } ?: throw IllegalArgumentException("Nie znaleziono profilu kota.")
+        val exportDir = File(appContext.cacheDir, "shared_profiles").apply { mkdirs() }
+        val output = File(exportDir, "Koci-Swiat-${cat.name.replace(Regex("[^A-Za-z0-9_-]"), "_")}-profil.zip")
+        fun json(value: String): String = "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t") + "\""
+        val media = mutableListOf<String>()
+        ZipOutputStream(FileOutputStream(output)).use { zip ->
+            fun addPhoto(path: String, entryName: String) {
+                if (path.isBlank()) return
+                try {
+                    val uri = Uri.parse(path)
+                    val input = if (uri.scheme == "content" || uri.scheme == "file") {
+                        appContext.contentResolver.openInputStream(uri)
+                    } else File(path).takeIf { it.exists() }?.let { FileInputStream(it) }
+                    if (input != null) input.use {
+                        zip.putNextEntry(ZipEntry(entryName))
+                        it.copyTo(zip)
+                        zip.closeEntry()
+                        media += entryName
+                    }
+                } catch (_: Exception) { }
+            }
+            addPhoto(cat.photoPath, "zdjecia/kot.jpg")
+            val entries = mutableListOf<String>()
+            readableDatabase.rawQuery("SELECT kind,value,created_at FROM entries WHERE cat_id=? ORDER BY id", arrayOf(catId.toString())).use { c ->
+                while (c.moveToNext()) entries += "{\"rodzaj\":${json(c.getString(0))},\"wartosc\":${json(c.getString(1))},\"data\":${json(c.getString(2))}}"
+            }
+            val remindersJson = mutableListOf<String>()
+            readableDatabase.rawQuery("SELECT kind,title,date,time,lead_minutes FROM reminders WHERE cat_id=? ORDER BY date,time", arrayOf(catId.toString())).use { c ->
+                while (c.moveToNext()) remindersJson += "{\"rodzaj\":${json(c.getString(0))},\"tytul\":${json(c.getString(1))},\"data\":${json(c.getString(2))},\"godzina\":${json(c.getString(3))},\"wyprzedzenie_min\":${c.getInt(4)}}"
+            }
+            val healthJson = mutableListOf<String>()
+            readableDatabase.rawQuery("SELECT kind,date,details,photo_path FROM health_records WHERE cat_id=? ORDER BY date,id", arrayOf(catId.toString())).use { c ->
+                var index = 0
+                while (c.moveToNext()) {
+                    val photoEntry = "zdjecia/ksiazeczka_${++index}.jpg"
+                    addPhoto(c.getString(3) ?: "", photoEntry)
+                    healthJson += "{\"rodzaj\":${json(c.getString(0))},\"data\":${json(c.getString(1))},\"opis\":${json(c.getString(2))},\"zalacznik\":${if (media.contains(photoEntry)) json(photoEntry) else "null"}}"
+                }
+            }
+            val profile = """{
+  "format": "Koci Świat - profil kota",
+  "wersja": 1,
+  "kot": {"imie":${json(cat.name)},"rasa":${json(cat.breed)},"data_urodzenia":${json(cat.birth)},"plec":${json(cat.gender)},"opis":${json(cat.notes)},"aktualna_waga":${json(cat.weight)},"data_miotu":${json(cat.litterDate)},"liczba_kociat":${cat.litterCount},"uwagi_o_miocie":${json(cat.litterNotes)},"zdjecie":${if (media.contains("zdjecia/kot.jpg")) json("zdjecia/kot.jpg") else "null"}},
+  "historia": [${entries.joinToString(",")}],
+  "przypomnienia": [${remindersJson.joinToString(",")}],
+  "ksiazeczka_zdrowia": [${healthJson.joinToString(",")}]
+}"""
+            zip.putNextEntry(ZipEntry("profil-kota.json"))
+            zip.write(profile.toByteArray(Charsets.UTF_8))
+            zip.closeEntry()
+            zip.putNextEntry(ZipEntry("INFORMACJA.txt"))
+            zip.write("Eksport profilu z aplikacji Koci Świat. Plik zawiera dane wybranego kota oraz dostępne załączniki. Nie zawiera danych innych kotów.".toByteArray(Charsets.UTF_8))
+            zip.closeEntry()
+        }
+        return output
+    }
+
 }

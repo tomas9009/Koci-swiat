@@ -294,4 +294,91 @@ class CatDatabase(private val appContext: Context) : SQLiteOpenHelper(appContext
         return output
     }
 
+
+    fun importCatProfile(uri: Uri): Long {
+        val jsonText: String
+        val importedPhotos = mutableMapOf<String, String>()
+        val photoDir = File(appContext.filesDir, "imported_cat_photos").apply { mkdirs() }
+        appContext.contentResolver.openInputStream(uri)?.use { input ->
+            ZipInputStream(input).use { zip ->
+                var profile: String? = null
+                var entry = zip.nextEntry
+                while (entry != null) {
+                    when {
+                        entry.name == "profil-kota.json" -> {
+                            val bytes = zip.readBytes()
+                            if (bytes.size > 2_000_000) throw IllegalArgumentException("Plik profilu jest zbyt duży.")
+                            profile = String(bytes, Charsets.UTF_8)
+                        }
+                        entry.name.startsWith("zdjecia/") && !entry.isDirectory &&
+                            entry.name.matches(Regex("zdjecia/[A-Za-z0-9_-]+\\.(jpg|jpeg|png|webp)", RegexOption.IGNORE_CASE)) -> {
+                            val bytes = zip.readBytes()
+                            if (bytes.size > 12_000_000) throw IllegalArgumentException("Załącznik zdjęciowy jest zbyt duży.")
+                            val target = File(photoDir, "import_${System.currentTimeMillis()}_${File(entry.name).name}")
+                            target.writeBytes(bytes)
+                            importedPhotos[entry.name] = target.absolutePath
+                        }
+                    }
+                    zip.closeEntry()
+                    entry = zip.nextEntry
+                }
+                jsonText = profile ?: throw IllegalArgumentException("Nie znaleziono pliku profilu kota.")
+            }
+        } ?: throw IllegalArgumentException("Nie można odczytać wybranego pliku.")
+        val root = org.json.JSONObject(jsonText)
+        if (root.optString("format") != "Koci Świat - profil kota" || root.optInt("wersja") != 1)
+            throw IllegalArgumentException("Ten plik nie jest obsługiwanym profilem Kociego Świata.")
+        val catJson = root.getJSONObject("kot")
+        val name = catJson.optString("imie").trim()
+        if (name.isBlank()) throw IllegalArgumentException("Profil nie zawiera imienia kota.")
+        fun photo(key: String): String = importedPhotos[catJson.optString(key)] ?: ""
+        val catValues = ContentValues().apply {
+            put("name", name); put("breed", catJson.optString("rasa")); put("birth", catJson.optString("data_urodzenia"))
+            put("notes", catJson.optString("opis")); put("weight", catJson.optString("aktualna_waga"))
+            put("gender", catJson.optString("plec")); put("photo_path", photo("zdjecie"))
+            val gender = catJson.optString("plec")
+            put("litter_date", if (gender == "Kotka") catJson.optString("data_miotu") else "")
+            put("litter_count", if (gender == "Kotka") catJson.optInt("liczba_kociat") else 0)
+            put("litter_notes", if (gender == "Kotka") catJson.optString("uwagi_o_miocie") else "")
+        }
+        val database = writableDatabase
+        database.beginTransaction()
+        try {
+            val catId = database.insertOrThrow("cats", null, catValues)
+            val history = root.optJSONArray("historia") ?: org.json.JSONArray()
+            for (i in 0 until history.length()) {
+                val item = history.getJSONObject(i)
+                val values = ContentValues().apply {
+                    put("cat_id", catId); put("kind", item.optString("rodzaj")); put("value", item.optString("wartosc"))
+                    put("created_at", item.optString("data"))
+                }
+                database.insertOrThrow("entries", null, values)
+            }
+            val reminders = root.optJSONArray("przypomnienia") ?: org.json.JSONArray()
+            for (i in 0 until reminders.length()) {
+                val item = reminders.getJSONObject(i)
+                val values = ContentValues().apply {
+                    put("cat_id", catId); put("kind", item.optString("rodzaj")); put("title", item.optString("tytul"))
+                    put("date", item.optString("data")); put("time", item.optString("godzina"))
+                    put("lead_minutes", item.optInt("wyprzedzenie_min", 1440)); put("notified", 0)
+                }
+                database.insertOrThrow("reminders", null, values)
+            }
+            val health = root.optJSONArray("ksiazeczka_zdrowia") ?: org.json.JSONArray()
+            for (i in 0 until health.length()) {
+                val item = health.getJSONObject(i)
+                val attachment = importedPhotos[item.optString("zalacznik")] ?: ""
+                val values = ContentValues().apply {
+                    put("cat_id", catId); put("kind", item.optString("rodzaj")); put("date", item.optString("data"))
+                    put("details", item.optString("opis")); put("photo_path", attachment)
+                }
+                database.insertOrThrow("health_records", null, values)
+            }
+            database.setTransactionSuccessful()
+            return catId
+        } finally {
+            database.endTransaction()
+        }
+    }
+
 }

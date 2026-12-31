@@ -699,6 +699,11 @@ fun KociSwiat(db: CatDatabase) {
     var reminders by remember { mutableStateOf(db.reminders()) }
     var dataRevision by remember { mutableIntStateOf(0) }
     val appContext = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(Unit) {
+        withContext(Dispatchers.IO) { db.migrateLegacyPhotosToPrivateStorage() }
+        cats = db.cats()
+        dataRevision++
+    }
     val backupExportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
         if (uri != null) runCatching { db.exportBackup(uri) }
             .onSuccess { Toast.makeText(appContext, "Kopia zapasowa została zapisana.", Toast.LENGTH_LONG).show() }
@@ -804,8 +809,8 @@ fun KociSwiat(db: CatDatabase) {
         val cat = selected
         if (uri != null && cat != null) {
             try {
-                db.keepPhotoPermission(uri)
-                db.updateCatPhoto(cat.id, uri.toString())
+                val privatePhoto = db.copyPhotoToPrivateStorage(uri)
+                db.updateCatPhoto(cat.id, privatePhoto)
                 refresh()
             } catch (_: Exception) { }
         }
@@ -814,8 +819,11 @@ fun KociSwiat(db: CatDatabase) {
         val cat = selected
         val uri = pendingCameraUri
         if (success && cat != null && uri != null) {
-            db.updateCatPhoto(cat.id, uri.toString())
-            refresh()
+            val privatePhoto = runCatching { db.copyPhotoToPrivateStorage(uri) }.getOrNull()
+            if (privatePhoto != null) {
+                db.updateCatPhoto(cat.id, privatePhoto)
+                refresh()
+            } else Toast.makeText(appContext, "Nie udało się zapisać zdjęcia.", Toast.LENGTH_LONG).show()
         }
         pendingCameraUri = null
     }
@@ -1345,8 +1353,13 @@ fun KociSwiat(db: CatDatabase) {
     }
     healthCat?.let { cat ->
         AddHealthRecordDialog(cat = cat, onDismiss = { healthCat = null }) { kind, date, details, photo ->
-            if (photo.isNotBlank()) runCatching { db.keepPhotoPermission(Uri.parse(photo)) }
-            db.addHealthRecord(cat.id, kind, date, details, photo)
+            val privatePhoto = if (photo.isNotBlank()) runCatching {
+                db.copyPhotoToPrivateStorage(Uri.parse(photo))
+            }.getOrElse {
+                Toast.makeText(appContext, "Nie udało się skopiować zdjęcia: ${it.message}", Toast.LENGTH_LONG).show()
+                ""
+            } else ""
+            db.addHealthRecord(cat.id, kind, date, details, privatePhoto)
             // Refresh Compose state so the newly saved record and its photo appear immediately.
             refresh()
             healthCat = null

@@ -296,7 +296,7 @@ class CatDatabase(private val appContext: Context) : SQLiteOpenHelper(appContext
 
 
     fun importCatProfile(uri: Uri): Long {
-        val jsonText: String
+        var jsonText: String? = null
         val importedPhotos = mutableMapOf<String, String>()
         val photoDir = File(appContext.filesDir, "imported_cat_photos").apply { mkdirs() }
         appContext.contentResolver.openInputStream(uri)?.use { input ->
@@ -325,7 +325,7 @@ class CatDatabase(private val appContext: Context) : SQLiteOpenHelper(appContext
                 jsonText = profile ?: throw IllegalArgumentException("Nie znaleziono pliku profilu kota.")
             }
         } ?: throw IllegalArgumentException("Nie można odczytać wybranego pliku.")
-        val root = org.json.JSONObject(jsonText)
+        val root = org.json.JSONObject(jsonText ?: throw IllegalArgumentException("Nie znaleziono pliku profilu kota."))
         if (root.optString("format") != "Koci Świat - profil kota" || root.optInt("wersja") != 1)
             throw IllegalArgumentException("Ten plik nie jest obsługiwanym profilem Kociego Świata.")
         val catJson = root.getJSONObject("kot")

@@ -1366,10 +1366,10 @@ fun KociSwiat(db: CatDatabase) {
             dismissButton = { TextButton(onClick = { photoToRemoveRecord = null }) { Text("Anuluj", color = Orange) } }
         )
     }
-    if (add) AddCatDialog(onDismiss = { add = false }) { n,b,d,note,gender -> db.addCat(n,b,d,note,gender); refresh(); add = false; playCatSavedSound() }
+    if (add) AddCatDialog(onDismiss = { add = false }) { n,b,d,note,gender,litterDate,litterCount,litterNotes -> db.addCat(n,b,d,note,gender,litterDate,litterCount,litterNotes); refresh(); add = false; playCatSavedSound() }
     editingCat?.let { cat ->
-        AddCatDialog(cat = cat, onDismiss = { editingCat = null }) { n,b,d,note,gender ->
-            db.updateCat(cat.id, n,b,d,note,gender)
+        AddCatDialog(cat = cat, onDismiss = { editingCat = null }) { n,b,d,note,gender,litterDate,litterCount,litterNotes ->
+            db.updateCat(cat.id, n,b,d,note,gender,litterDate,litterCount,litterNotes)
             refresh()
             editingCat = null
         }
@@ -1989,12 +1989,16 @@ private fun AddHealthRecordDialog(cat: Cat, onDismiss: () -> Unit, onSave: (Stri
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AddCatDialog(cat: Cat? = null, onDismiss: () -> Unit, onSave: (String,String,String,String,String) -> Unit) {
+fun AddCatDialog(cat: Cat? = null, onDismiss: () -> Unit, onSave: (String,String,String,String,String,String,Int,String) -> Unit) {
     var name by remember(cat?.id) { mutableStateOf(cat?.name ?: "") }
     var breed by remember(cat?.id) { mutableStateOf(cat?.breed ?: "") }
     var gender by remember(cat?.id) { mutableStateOf(cat?.gender?.takeIf { it.isNotBlank() } ?: "Kocur") }
     var birth by remember(cat?.id) { mutableStateOf(cat?.birth ?: "") }
     var notes by remember(cat?.id) { mutableStateOf(cat?.notes ?: "") }
+    var litterEnabled by remember(cat?.id) { mutableStateOf((cat?.litterCount ?: 0) > 0 || !cat?.litterDate.isNullOrBlank() || !cat?.litterNotes.isNullOrBlank()) }
+    var litterDate by remember(cat?.id) { mutableStateOf(cat?.litterDate ?: "") }
+    var litterCount by remember(cat?.id) { mutableStateOf(if ((cat?.litterCount ?: 0) > 0) cat!!.litterCount.toString() else "") }
+    var litterNotes by remember(cat?.id) { mutableStateOf(cat?.litterNotes ?: "") }
     var birthPickerOpen by remember { mutableStateOf(false) }
     val birthPickerState = rememberDatePickerState()
     val focusManager = LocalFocusManager.current
@@ -2004,7 +2008,7 @@ fun AddCatDialog(cat: Cat? = null, onDismiss: () -> Unit, onSave: (String,String
         onDismissRequest = onDismiss,
         title = { Text(if (cat == null) tr("Dodaj swojego kota") else "Edytuj profil kota") },
         text = {
-            Column(Modifier.fillMaxWidth().pointerInput(Unit) { detectTapGestures { focusManager.clearFocus() } }, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.fillMaxWidth().pointerInput(Unit) { detectTapGestures { focusManager.clearFocus() } }.heightIn(max = 560.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(tr("Podstawowe informacje"), color = Orange, fontWeight = FontWeight.Bold)
                 OutlinedTextField(name,{name=it},label={Text(tr("Jak ma na imię? *"))},placeholder={Text(tr("Np. Miś"))},singleLine=true, modifier=Modifier.fillMaxWidth())
                 OutlinedTextField(breed,{breed=it},label={Text(tr("Rasa kota"))},placeholder={Text(tr("Np. Maine Coon lub dachowiec"))},singleLine=true, modifier=Modifier.fillMaxWidth())
@@ -2022,6 +2026,24 @@ fun AddCatDialog(cat: Cat? = null, onDismiss: () -> Unit, onSave: (String,String
                         }
                     }
                 }
+                if (gender == "Kotka") {
+                    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFE879B9).copy(alpha = 0.10f)), shape = RoundedCornerShape(16.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Checkbox(checked = litterEnabled, onCheckedChange = { litterEnabled = it })
+                                Column(Modifier.weight(1f)) {
+                                    Text("Dodaj miot", color = Orange, fontWeight = FontWeight.Bold)
+                                    Text("Zapisz informacje o porodzie i kociętach tej kotki.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
+                            if (litterEnabled) {
+                                OutlinedTextField(litterDate, { litterDate = it }, label = { Text("Data porodu / miotu (RRRR-MM-DD)") }, placeholder = { Text("2026-05-20") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                                OutlinedTextField(litterCount, { litterCount = it.filter(Char::isDigit).take(2) }, label = { Text("Liczba kociąt") }, placeholder = { Text("Np. 4") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                                OutlinedTextField(litterNotes, { litterNotes = it }, label = { Text("Informacje o miocie (opcjonalnie)") }, placeholder = { Text("Imiona kociąt, umaszczenie, uwagi…") }, minLines = 2, modifier = Modifier.fillMaxWidth())
+                            }
+                        }
+                    }
+                }
                 OutlinedTextField(
                     birth, onValueChange = {}, readOnly = true,
                     label = { Text(tr("Data urodzenia")) }, placeholder = { Text(tr("Wybierz datę z kalendarza")) },
@@ -2034,7 +2056,7 @@ fun AddCatDialog(cat: Cat? = null, onDismiss: () -> Unit, onSave: (String,String
                     minLines=3, modifier=Modifier.fillMaxWidth())
             }
         },
-        confirmButton = { TextButton(enabled=name.isNotBlank(),onClick={onSave(name.trim(),breed,birth,notes,gender)}) { Text(tr("Zapisz")) } },
+        confirmButton = { TextButton(enabled=name.isNotBlank() && (!litterEnabled || gender != "Kotka" || (litterCount.toIntOrNull() ?: 0) > 0),onClick={onSave(name.trim(),breed,birth,notes,gender,if (litterEnabled && gender == "Kotka") litterDate.trim() else "",if (litterEnabled && gender == "Kotka") litterCount.toIntOrNull() ?: 0 else 0,if (litterEnabled && gender == "Kotka") litterNotes.trim() else "")}) { Text(tr("Zapisz")) } },
         dismissButton = { TextButton(onClick=onDismiss) { Text(tr("Anuluj")) } }
     )
     if (birthPickerOpen) {
@@ -2052,7 +2074,6 @@ fun AddCatDialog(cat: Cat? = null, onDismiss: () -> Unit, onSave: (String,String
         ) { DatePicker(state = birthPickerState, showModeToggle = false) }
     }
 }
-
 @Composable
 fun EntryDialog(onDismiss: () -> Unit, onSave: (String,String) -> Unit) {
     var kind by remember { mutableStateOf("Waga") }; var value by remember { mutableStateOf("") }

@@ -720,7 +720,9 @@ fun KociSwiat(db: CatDatabase) {
         if (uri != null) runCatching {
             db.importCatProfile(uri)
         }.onSuccess { importedCatId ->
-            refresh()
+            cats = db.cats()
+            reminders = db.reminders()
+            dataRevision++
             db.reminders().filter { it.catId == importedCatId }.forEach { reminder ->
                 scheduleCatReminder(appContext, reminder.id, reminder.catName, reminder.kind, reminder.title, reminder.date, reminder.time, reminder.leadMinutes)
             }

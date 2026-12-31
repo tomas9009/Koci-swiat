@@ -1,7 +1,7 @@
-name: Build Koci-Swiat APK
+name: Build Koci-Swiat for Google Play
 
 concurrency:
-  group: koci-swiat-apk
+  group: koci-swiat-android
   cancel-in-progress: true
 
 on:
@@ -27,9 +27,33 @@ jobs:
           gradle-version: '8.9'
       - name: Download breed photos with license credits
         run: python3 scripts/download_breed_photos.py
-      - name: Build APK
-        run: gradle assembleDebug
+      - name: Check release signing secrets
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          test -n "$ANDROID_KEYSTORE_BASE64" || (echo "Missing repository secret ANDROID_KEYSTORE_BASE64" && exit 1)
+          test -n "$ANDROID_KEYSTORE_PASSWORD" || (echo "Missing repository secret ANDROID_KEYSTORE_PASSWORD" && exit 1)
+          test -n "$ANDROID_KEY_ALIAS" || (echo "Missing repository secret ANDROID_KEY_ALIAS" && exit 1)
+          test -n "$ANDROID_KEY_PASSWORD" || (echo "Missing repository secret ANDROID_KEY_PASSWORD" && exit 1)
+      - name: Prepare upload keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/koci-swiat-upload.jks"
+          test -s "$RUNNER_TEMP/koci-swiat-upload.jks"
+      - name: Build signed Google Play App Bundle
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/koci-swiat-upload.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: gradle bundleRelease
       - uses: actions/upload-artifact@v4
         with:
-          name: Koci-Swiat-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: Koci-Swiat-Google-Play-AAB
+          path: app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 30

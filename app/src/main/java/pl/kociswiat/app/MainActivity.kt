@@ -1817,7 +1817,13 @@ private fun PregnancyCalculator(cats: List<Cat>, db: CatDatabase) {
                     val due = runCatching { dateFormat.parse(record.dueDate) }.getOrNull()
                     val remaining = due?.let { ((it.time - today.time) / 86400000L).toInt() }
                     Card(colors = CardDefaults.cardColors(containerColor = Bg), shape = RoundedCornerShape(14.dp)) {
-                        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            val pregnancyCat = cats.firstOrNull { it.id == record.catId }
+                            CatPhoto(
+                                path = pregnancyCat?.photoPath.orEmpty(),
+                                modifier = Modifier.size(82.dp).clip(RoundedCornerShape(12.dp))
+                            )
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Text(record.catName + " ♀", color = MainText, fontWeight = FontWeight.Bold)
                                 Text("Data krycia: " + record.matingDate, color = Muted, style = MaterialTheme.typography.bodySmall)

@@ -18,8 +18,9 @@ data class WeightMeasurement(val date: String, val value: Float)
 
 data class CatReminder(val id: Long, val catId: Long, val catName: String, val kind: String, val title: String, val date: String, val time: String, val leadMinutes: Int)
 data class HealthRecord(val id: Long, val catId: Long, val kind: String, val date: String, val details: String, val photoPath: String)
+data class PregnancyRecord(val id: Long, val catId: Long, val catName: String, val matingDate: String, val dueDate: String)
 
-class CatDatabase(private val appContext: Context) : SQLiteOpenHelper(appContext, "koci_swiat.db", null, 6) {
+class CatDatabase(private val appContext: Context) : SQLiteOpenHelper(appContext, "koci_swiat.db", null, 7) {
     fun loadTheme(): String = appContext.getSharedPreferences("koci_swiat_settings", Context.MODE_PRIVATE)
         .getString("theme", "Ciemny") ?: "Ciemny"
 
@@ -76,6 +77,8 @@ class CatDatabase(private val appContext: Context) : SQLiteOpenHelper(appContext
         db.execSQL("CREATE INDEX entries_cat_id_idx ON entries(cat_id)")
         db.execSQL("CREATE TABLE reminders(id INTEGER PRIMARY KEY AUTOINCREMENT, cat_id INTEGER NOT NULL, kind TEXT NOT NULL, title TEXT NOT NULL, date TEXT NOT NULL, time TEXT NOT NULL, lead_minutes INTEGER NOT NULL DEFAULT 1440, notified INTEGER NOT NULL DEFAULT 0)")
         db.execSQL("CREATE TABLE health_records(id INTEGER PRIMARY KEY AUTOINCREMENT, cat_id INTEGER NOT NULL, kind TEXT NOT NULL, date TEXT NOT NULL, details TEXT NOT NULL, photo_path TEXT NOT NULL DEFAULT '')")
+        db.execSQL("CREATE TABLE pregnancies(id INTEGER PRIMARY KEY AUTOINCREMENT, cat_id INTEGER NOT NULL, mating_date TEXT NOT NULL, due_date TEXT NOT NULL)")
+        db.execSQL("CREATE INDEX pregnancies_cat_id_idx ON pregnancies(cat_id)")
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -93,7 +96,26 @@ class CatDatabase(private val appContext: Context) : SQLiteOpenHelper(appContext
             db.execSQL("ALTER TABLE cats ADD COLUMN litter_count INTEGER NOT NULL DEFAULT 0")
             db.execSQL("ALTER TABLE cats ADD COLUMN litter_notes TEXT NOT NULL DEFAULT ''")
         }
+        if (oldVersion < 7) {
+            db.execSQL("CREATE TABLE pregnancies(id INTEGER PRIMARY KEY AUTOINCREMENT, cat_id INTEGER NOT NULL, mating_date TEXT NOT NULL, due_date TEXT NOT NULL)")
+            db.execSQL("CREATE INDEX pregnancies_cat_id_idx ON pregnancies(cat_id)")
+        }
     }
+
+    fun addPregnancy(catId: Long, matingDate: String, dueDate: String): Long {
+        val values = ContentValues().apply { put("cat_id", catId); put("mating_date", matingDate); put("due_date", dueDate) }
+        return writableDatabase.insert("pregnancies", null, values)
+    }
+
+    fun pregnancies(): List<PregnancyRecord> {
+        val rows = mutableListOf<PregnancyRecord>()
+        readableDatabase.rawQuery("SELECT p.id,p.cat_id,c.name,p.mating_date,p.due_date FROM pregnancies p JOIN cats c ON c.id=p.cat_id ORDER BY p.due_date,p.id", null).use { cursor ->
+            while (cursor.moveToNext()) rows += PregnancyRecord(cursor.getLong(0), cursor.getLong(1), cursor.getString(2), cursor.getString(3), cursor.getString(4))
+        }
+        return rows
+    }
+
+    fun deletePregnancy(id: Long) { writableDatabase.delete("pregnancies", "id=?", arrayOf(id.toString())) }
 
     fun addReminder(catId: Long, kind: String, title: String, date: String, time: String, leadMinutes: Int): Long {
         val v = ContentValues().apply {
@@ -237,6 +259,7 @@ class CatDatabase(private val appContext: Context) : SQLiteOpenHelper(appContext
             writableDatabase.delete("entries", "cat_id=?", arrayOf(catId.toString()))
             writableDatabase.delete("reminders", "cat_id=?", arrayOf(catId.toString()))
             writableDatabase.delete("health_records", "cat_id=?", arrayOf(catId.toString()))
+            writableDatabase.delete("pregnancies", "cat_id=?", arrayOf(catId.toString()))
             writableDatabase.delete("cats", "id=?", arrayOf(catId.toString()))
             writableDatabase.setTransactionSuccessful()
         } finally { writableDatabase.endTransaction() }

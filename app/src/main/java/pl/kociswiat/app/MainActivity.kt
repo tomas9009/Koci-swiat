@@ -1735,9 +1735,9 @@ private fun BreedPhoto(imageName: String, modifier: Modifier = Modifier) {
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PregnancyCalculator(cats: List<Cat>, db: CatDatabase) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     var selectedCatId by remember(cats) {
         mutableStateOf(cats.firstOrNull { it.gender == "Kotka" }?.id ?: cats.firstOrNull()?.id ?: -1L)
     }

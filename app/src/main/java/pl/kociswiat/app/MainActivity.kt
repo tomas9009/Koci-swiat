@@ -941,7 +941,7 @@ fun KociSwiat(db: CatDatabase) {
 
             when (tab) {
                 "Start" -> { }
-                "Ciąża" -> { item { PregnancyCalculator(cats) } }
+                "Ciąża" -> { item { PregnancyCalculator(cats, db) } }
                 "Koty" -> {
                     item {
                         OutlinedButton(
@@ -1734,39 +1734,39 @@ private fun BreedPhoto(imageName: String, modifier: Modifier = Modifier) {
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PregnancyCalculator(cats: List<Cat>) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val prefs = remember { context.getSharedPreferences("koci_swiat_pregnancy", Context.MODE_PRIVATE) }
-    var selectedCatId by remember { mutableStateOf(prefs.getLong("cat_id", cats.firstOrNull()?.id ?: -1L)) }
-    var matingDate by remember { mutableStateOf(prefs.getString("mating_date", "") ?: "") }
+private fun PregnancyCalculator(cats: List<Cat>, db: CatDatabase) {
+    var selectedCatId by remember(cats) {
+        mutableStateOf(cats.firstOrNull { it.gender == "Kotka" }?.id ?: cats.firstOrNull()?.id ?: -1L)
+    }
+    var matingDate by remember { mutableStateOf("") }
     var datePickerOpen by remember { mutableStateOf(false) }
     var catMenuOpen by remember { mutableStateOf(false) }
+    var savedPregnancies by remember { mutableStateOf(db.pregnancies()) }
+    var confirmDelete by remember { mutableStateOf<PregnancyRecord?>(null) }
     val dateFormat = remember { SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).apply { isLenient = false } }
-    val today = remember { java.util.Calendar.getInstance().apply { set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0); set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0) }.time }
-    val parsedDate = remember(matingDate) { runCatching { if (matingDate.isBlank()) null else dateFormat.parse(matingDate) }.getOrNull() }
-    val elapsedDays = parsedDate?.let { ((today.time - it.time) / 86_400_000L).toInt() }
-    val valid = elapsedDays != null && elapsedDays >= 0
-    val dueDate = if (valid) java.util.Calendar.getInstance().apply { time = parsedDate!!; add(java.util.Calendar.DAY_OF_YEAR, 64) }.time else null
-    val daysToDue = dueDate?.let { ((it.time - today.time) / 86_400_000L).toInt() }
-    val week = elapsedDays?.let { (it / 7 + 1).coerceIn(1, 10) }
-    val stage = when {
-        !valid -> ""
-        elapsedDays!! <= 21 -> "Pierwszy etap · dni 1–21"
-        elapsedDays <= 42 -> "Drugi etap · dni 22–42"
-        else -> "Trzeci etap · dni 43–65"
+    val today = remember { java.util.Calendar.getInstance().apply {
+        set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0)
+        set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0)
+    }.time }
+    val parsedDate = remember(matingDate) {
+        runCatching { if (matingDate.isBlank()) null else dateFormat.parse(matingDate) }.getOrNull()
     }
+    val elapsedDays = parsedDate?.let { ((today.time - it.time) / 86400000L).toInt() }
+    val valid = elapsedDays != null && elapsedDays >= 0
+    val dueDate = if (valid) java.util.Calendar.getInstance().apply {
+        time = parsedDate!!; add(java.util.Calendar.DAY_OF_YEAR, 64)
+    }.time else null
     val selectedCat = cats.firstOrNull { it.id == selectedCatId }
     val dateState = rememberDatePickerState(initialSelectedDateMillis = parsedDate?.time ?: System.currentTimeMillis())
-    fun saveDate(value: String) {
-        matingDate = value
-        prefs.edit().putString("mating_date", value).apply()
-    }
+    val femaleCats = cats.filter { it.gender == "Kotka" }
+
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Card(colors = CardDefaults.cardColors(containerColor = CardBg), shape = RoundedCornerShape(22.dp)) {
             Column(Modifier.fillMaxWidth().padding(17.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 Text("🐾  Kalkulator ciąży kotki", color = Orange, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
-                Text("Oblicz orientacyjny termin porodu i obserwuj kolejne etapy ciąży. Wynik jest szacunkowy — datę porodu i stan kotki zawsze konsultuj z weterynarzem.", color = Muted)
+                Text("Wybierz kotkę i datę krycia, a następnie zapisz obliczenie. Każdy zapis pozostanie w pamięci telefonu, także po ponownym uruchomieniu aplikacji.", color = Muted)
             }
         }
         Card(colors = CardDefaults.cardColors(containerColor = CardBg), shape = RoundedCornerShape(20.dp)) {
@@ -1774,75 +1774,74 @@ private fun PregnancyCalculator(cats: List<Cat>) {
                 Text("1. Wybierz kotkę", color = Orange, fontWeight = FontWeight.Bold)
                 Box {
                     OutlinedButton(onClick = { catMenuOpen = true }, modifier = Modifier.fillMaxWidth()) {
-                        Text(selectedCat?.let { it.name + if (it.gender == "Kotka") " ♀" else "" } ?: "Wybierz profil kota")
+                        Text(selectedCat?.let { it.name + " ♀" } ?: "Wybierz kotkę")
                     }
                     DropdownMenu(expanded = catMenuOpen, onDismissRequest = { catMenuOpen = false }) {
-                        cats.forEach { cat ->
-                            DropdownMenuItem(text = { Text(cat.name + if (cat.gender == "Kotka") " ♀" else if (cat.gender == "Kocur") " ♂" else "") },
-                                onClick = { selectedCatId = cat.id; prefs.edit().putLong("cat_id", cat.id).apply(); catMenuOpen = false })
+                        femaleCats.forEach { cat ->
+                            DropdownMenuItem(text = { Text(cat.name + " ♀") }, onClick = {
+                                selectedCatId = cat.id
+                                matingDate = ""
+                                catMenuOpen = false
+                            })
                         }
                     }
                 }
-                if (cats.isEmpty()) Text("Najpierw dodaj profil kotki w zakładce „Koty”, aby przypisać obliczenia do zwierzęcia.", color = Muted)
-                else if (selectedCat?.gender != "Kotka") Text("Uwaga: wybrany profil nie jest oznaczony jako kotka. Sprawdź płeć w profilu, aby uniknąć pomyłki.", color = Color(0xFFFFC46B), style = MaterialTheme.typography.bodySmall)
+                if (femaleCats.isEmpty()) Text("Najpierw dodaj profil kotki lub zmień płeć istniejącego profilu na „Kotka”.", color = Muted)
                 Divider(color = Muted.copy(alpha = 0.25f))
                 Text("2. Podaj datę krycia", color = Orange, fontWeight = FontWeight.Bold)
-                OutlinedButton(onClick = { datePickerOpen = true }, modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(onClick = { datePickerOpen = true }, modifier = Modifier.fillMaxWidth(), enabled = selectedCat?.gender == "Kotka") {
                     Text(if (matingDate.isBlank()) "Wybierz datę krycia z kalendarza" else "Data krycia: " + matingDate)
                 }
-                if (matingDate.isNotBlank() && !valid) Text("Wybrana data jest w przyszłości lub ma nieprawidłowy format. Wybierz datę dzisiejszą lub wcześniejszą.", color = Color(0xFFFFB36B))
-                if (matingDate.isNotBlank()) TextButton(onClick = { saveDate("") }) { Text("Wyczyść datę") }
-            }
-        }
-        if (valid && dueDate != null && elapsedDays != null && daysToDue != null) {
-            val progress = (elapsedDays / 64f).coerceIn(0f, 1f)
-            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF302317)), shape = RoundedCornerShape(20.dp)) {
-                Column(Modifier.fillMaxWidth().padding(17.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Przewidywany termin porodu", color = Orange, fontWeight = FontWeight.Bold)
-                    Text(dateFormat.format(dueDate), color = MainText, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black)
-                    Text(if (daysToDue >= 0) "Około " + daysToDue + " dni do terminu" else "Szacowany termin minął " + (-daysToDue) + " dni temu", color = Muted)
-                    LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth().height(9.dp).clip(RoundedCornerShape(10.dp)), color = Orange, trackColor = Color(0xFF514333))
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Dzień " + elapsedDays.coerceAtMost(65) + " z 64", color = MainText, fontWeight = FontWeight.Bold)
-                        Text((progress * 100).toInt().toString() + "%", color = Orange, fontWeight = FontWeight.Bold)
+                if (matingDate.isNotBlank() && !valid) Text("Data krycia nie może być datą z przyszłości.", color = Color(0xFFFFB36B))
+                if (valid && dueDate != null) {
+                    Text("Przewidywany termin porodu: " + dateFormat.format(dueDate), color = Orange, fontWeight = FontWeight.Bold)
+                    Text("Termin jest orientacyjny (około 64 dni od krycia).", color = Muted, style = MaterialTheme.typography.bodySmall)
+                    Button(onClick = {
+                        db.addPregnancy(selectedCatId, matingDate, dateFormat.format(dueDate))
+                        savedPregnancies = db.pregnancies()
+                        matingDate = ""
+                        Toast.makeText(context = context, text = "Zapisano termin porodu kotki.", duration = Toast.LENGTH_SHORT).show()
+                    }, modifier = Modifier.fillMaxWidth(), enabled = selectedCat?.gender == "Kotka",
+                        colors = ButtonDefaults.buttonColors(containerColor = Orange, contentColor = Color.Black)) {
+                        Text("Zapisz ciążę kotki")
                     }
-                    Divider(color = Orange.copy(alpha = 0.25f))
-                    Text("Tydzień ciąży: " + (week ?: 1), color = MainText, fontWeight = FontWeight.Bold)
-                    Text(stage, color = Orange)
                 }
             }
-            Card(colors = CardDefaults.cardColors(containerColor = CardBg), shape = RoundedCornerShape(20.dp)) {
-                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Etapy ciąży", color = Orange, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                    listOf(
-                        Triple("Tygodnie 1–3", "Wczesny etap", "Rozwijają się zarodki. Zmiany w zachowaniu mogą być niewielkie."),
-                        Triple("Tygodnie 4–6", "Środkowy etap", "Brzuch może stopniowo się powiększać. Zapewnij spokojne miejsce i właściwe żywienie po konsultacji."),
-                        Triple("Tygodnie 7–9", "Końcowy etap", "Przygotuj ciche, ciepłe miejsce do porodu i skontaktuj się z weterynarzem w sprawie planu opieki.")
-                    ).forEachIndexed { index, part ->
-                        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Box(Modifier.size(30.dp).background(Orange.copy(alpha = 0.16f), CircleShape), contentAlignment = Alignment.Center) {
-                                Text((index + 1).toString(), color = Orange, fontWeight = FontWeight.Bold)
+        }
+        Card(colors = CardDefaults.cardColors(containerColor = CardBg), shape = RoundedCornerShape(20.dp)) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Zapisane ciąże kotek", color = Orange, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                if (savedPregnancies.isEmpty()) Text("Nie zapisano jeszcze żadnej ciąży. Zapisane terminy pojawią się tutaj.", color = Muted)
+                savedPregnancies.forEach { record ->
+                    val due = runCatching { dateFormat.parse(record.dueDate) }.getOrNull()
+                    val remaining = due?.let { ((it.time - today.time) / 86400000L).toInt() }
+                    Card(colors = CardDefaults.cardColors(containerColor = Bg), shape = RoundedCornerShape(14.dp)) {
+                        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(record.catName + " ♀", color = MainText, fontWeight = FontWeight.Bold)
+                                Text("Data krycia: " + record.matingDate, color = Muted, style = MaterialTheme.typography.bodySmall)
+                                Text("Przewidywany poród: " + record.dueDate, color = Orange, fontWeight = FontWeight.SemiBold)
+                                Text(when {
+                                    remaining == null -> "Termin niedostępny"
+                                    remaining > 0 -> "Pozostało około " + remaining + " dni"
+                                    remaining == 0 -> "Przewidywany termin porodu przypada dzisiaj"
+                                    else -> "Termin minął " + (-remaining) + " dni temu"
+                                }, color = Muted, style = MaterialTheme.typography.bodySmall)
                             }
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(part.first + " · " + part.second, color = MainText, fontWeight = FontWeight.Bold)
-                                Text(part.third, color = Muted, style = MaterialTheme.typography.bodySmall)
+                            IconButton(onClick = { confirmDelete = record }) {
+                                Icon(Icons.Filled.Delete, contentDescription = "Usuń zapis ciąży", tint = Color(0xFFE87979))
                             }
                         }
                     }
                 }
             }
-            Card(colors = CardDefaults.cardColors(containerColor = CardBg), shape = RoundedCornerShape(20.dp)) {
-                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Ważne wskazówki", color = Orange, fontWeight = FontWeight.Bold)
-                    Text("• Potwierdź ciążę i jej przebieg u lekarza weterynarii.\n• Nie podawaj leków ani suplementów bez konsultacji.\n• Zapewnij stały dostęp do świeżej wody i odpowiedniego pokarmu.\n• Przy osłabieniu, bólu, krwawieniu lub niepokojącej wydzielinie pilnie skontaktuj się z weterynarzem.\n• Nie traktuj kalkulatora jako diagnozy ani gwarancji daty porodu.", color = MainText, style = MaterialTheme.typography.bodyMedium)
-                }
-            }
-        } else {
-            Card(colors = CardDefaults.cardColors(containerColor = CardBg), shape = RoundedCornerShape(18.dp)) {
-                Text("Po wybraniu daty krycia zobaczysz szacowany termin porodu, postęp ciąży, numer tygodnia i wskazówki dla danego etapu.", modifier = Modifier.padding(16.dp), color = Muted)
+        }
+        Card(colors = CardDefaults.cardColors(containerColor = CardBg), shape = RoundedCornerShape(18.dp)) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Ważne wskazówki", color = Orange, fontWeight = FontWeight.Bold)
+                Text("• Ciąża kotki trwa zwykle około 63–65 dni. Kalkulator przyjmuje 64 dni od krycia.\n• Potwierdź ciążę i jej przebieg u lekarza weterynarii.\n• Nie podawaj leków ani suplementów bez konsultacji.\n• Przy osłabieniu, bólu, krwawieniu lub niepokojącej wydzielinie pilnie skontaktuj się z weterynarzem.\n• Obliczenie jest orientacyjne i nie zastępuje badania.", color = MainText, style = MaterialTheme.typography.bodyMedium)
             }
         }
-        Text("Obliczenia przyjmują orientacyjnie 64 dni od krycia. U kotek ciąża trwa zwykle około 63–65 dni, ale termin może się różnić.", color = Muted, style = MaterialTheme.typography.bodySmall)
     }
     if (datePickerOpen) {
         DatePickerDialog(
@@ -1850,14 +1849,34 @@ private fun PregnancyCalculator(cats: List<Cat>) {
             confirmButton = {
                 TextButton(onClick = {
                     dateState.selectedDateMillis?.let { millis ->
-                        val formatter = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }
-                        saveDate(formatter.format(java.util.Date(millis)))
+                        val formatter = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).apply {
+                            timeZone = java.util.TimeZone.getTimeZone("UTC")
+                        }
+                        matingDate = formatter.format(java.util.Date(millis))
                     }
                     datePickerOpen = false
                 }) { Text("Wybierz", color = Orange) }
             },
             dismissButton = { TextButton(onClick = { datePickerOpen = false }) { Text("Anuluj") } }
         ) { DatePicker(state = dateState, showModeToggle = false) }
+    }
+    confirmDelete?.let { record ->
+        AlertDialog(
+            onDismissRequest = { confirmDelete = null },
+            title = { Text("Usunąć zapis ciąży?") },
+            text = { Text("Czy na pewno usunąć zapis dla kotki " + record.catName + "?") },
+            confirmButton = {
+                TextButton(onClick = {
+                    db.deletePregnancy(record.id)
+                    savedPregnancies = db.pregnancies()
+                    confirmDelete = null
+                }) { Text("Usuń", color = Color(0xFFE87979)) }
+            },
+            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text("Anuluj") } },
+            containerColor = CardBg,
+            titleContentColor = Orange,
+            textContentColor = MainText
+        )
     }
 }
 

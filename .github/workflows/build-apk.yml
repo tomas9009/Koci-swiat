@@ -44,13 +44,19 @@ jobs:
         run: |
           echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/koci-swiat-upload.jks"
           test -s "$RUNNER_TEMP/koci-swiat-upload.jks"
-      - name: Build signed Google Play App Bundle
+      - name: Build signed Google Play App Bundle and installable APK
         env:
           ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/koci-swiat-upload.jks
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: gradle bundleRelease
+        run: gradle bundleRelease assembleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Koci-Swiat-Testowy-APK
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
       - uses: actions/upload-artifact@v4
         with:
           name: Koci-Swiat-Google-Play-AAB

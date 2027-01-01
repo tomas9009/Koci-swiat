@@ -1801,7 +1801,7 @@ private fun PregnancyCalculator(cats: List<Cat>, db: CatDatabase) {
                         db.addPregnancy(selectedCatId, matingDate, dateFormat.format(dueDate))
                         savedPregnancies = db.pregnancies()
                         matingDate = ""
-                        Toast.makeText(context = context, text = "Zapisano termin porodu kotki.", duration = Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, "Zapisano termin porodu kotki.", Toast.LENGTH_SHORT).show()
                     }, modifier = Modifier.fillMaxWidth(), enabled = selectedCat?.gender == "Kotka",
                         colors = ButtonDefaults.buttonColors(containerColor = Orange, contentColor = Color.Black)) {
                         Text("Zapisz ciążę kotki")
